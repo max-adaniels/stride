@@ -36,6 +36,11 @@ const FORMATS: Record<ChartFormat, (v: number) => string> = {
 };
 
 const AXIS = { fontSize: 12, fill: "var(--muted)" };
+
+/** Y axis width in px. "75.0 kg" needs 60px to stay on one line; the rest fit in 52px. */
+export function axisWidth(format: ChartFormat): number {
+  return format === "kg" ? 60 : 52;
+}
 const TOOLTIP = {
   background: "var(--surface)",
   border: "1px solid var(--border)",
@@ -101,7 +106,7 @@ export function TrendChart({
         tick={AXIS}
         tickFormatter={(v) => format(Number(v))}
         stroke="var(--border)"
-        width={52}
+        width={axisWidth(formatName)}
       />
       <Tooltip
         isAnimationActive={false}
@@ -166,7 +171,7 @@ export function TrendChart({
                     tick={AXIS}
                     tickFormatter={(v) => overlayFormat!(Number(v))}
                     stroke="var(--border)"
-                    width={60}
+                    width={axisWidth(overlay.format)}
                   />
                   {series.map((s) => (
                     <Bar
