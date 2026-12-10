@@ -1,3 +1,4 @@
+import { weeklyStreak, type WeeklyStreak } from "./streak";
 import type { Bucket, TrendRun } from "./types";
 import { addDays, buildBuckets, daysBetween, localDate, weekStart } from "./weeks";
 
@@ -8,8 +9,8 @@ export type DashboardNumbers = {
   lastWeek: Bucket;
   /** The last 8 weeks, oldest first, ending with this week. */
   weeks: Bucket[];
-  /** Days in a row with a run, ending today or yesterday; 0 otherwise. */
-  streakDays: number;
+  /** Weeks in a row with a run (this week, or last week while this week has none yet). */
+  streak: WeeklyStreak;
   /** Whole days since the last run (0 when there was a run today); null with no runs. */
   restDays: number | null;
 };
@@ -26,6 +27,8 @@ export function buildDashboard(
     timeZone: string;
     /** Start of the latest run of all, which may be older than the runs given. */
     lastRunAt?: string | null;
+    /** Local date of every run of all time, one per run, for the weekly streak. */
+    runDates?: string[];
   },
 ): DashboardNumbers {
   const { today, timeZone } = opts;
@@ -43,18 +46,12 @@ export function buildDashboard(
   const inWeeks = dates.at(-1) ?? null;
   const last = latest && (!inWeeks || latest > inWeeks) ? latest : inWeeks;
   const restDays = last ? daysBetween(last, today) : null;
-  let streakDays = 0;
-  if (last && restDays != null && restDays <= 1) {
-    streakDays = 1;
-    for (let i = dates.length - 1; i > 0 && daysBetween(dates[i - 1], dates[i]) === 1; i--) {
-      streakDays += 1;
-    }
-  }
+  const runDates = opts.runDates ?? runs.map((r) => localDate(r.startedAt, timeZone));
   return {
     thisWeek: weeks[weeks.length - 1],
     lastWeek: weeks[weeks.length - 2],
     weeks,
-    streakDays,
+    streak: weeklyStreak(runDates, today),
     restDays,
   };
 }

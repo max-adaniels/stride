@@ -49,7 +49,7 @@ const summary = (o = {}) => ({
 
 beforeEach(() => {
   picker.supported = true;
-  applyWatchProfile.mockReset().mockResolvedValue({ ok: true });
+  applyWatchProfile.mockReset().mockResolvedValue({ ok: true, weight: "added" });
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
 });
 afterEach(() => vi.restoreAllMocks());

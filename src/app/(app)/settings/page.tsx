@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { countStale } from "@/lib/analysis/recheck";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -32,7 +33,12 @@ export default async function SettingsPage() {
 
   return (
     <section className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6">
-      <h1 className="text-2xl md:text-[28px]">Settings</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-2xl md:text-[28px]">Settings</h1>
+        <Link href="/body" className="text-sm font-semibold text-primary hover:underline">
+          Body and personal details
+        </Link>
+      </div>
       <SettingsForm profile={profile} totalRuns={totalRuns}>
         <h2 className="text-lg">Run checks</h2>
         <p className="mt-1 text-sm text-muted">

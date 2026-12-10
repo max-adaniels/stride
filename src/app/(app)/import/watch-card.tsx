@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import type { ProfileHints } from "@/lib/activity/types";
-import type { ApplyResult } from "./actions";
+import type { ApplyResult, WeightOutcome } from "./actions";
+
+const WEIGHT_TEXT: Record<Exclude<WeightOutcome, "none">, string> = {
+  added: "Weight added to your body log.",
+  exists: "You already logged weight today.",
+  out_of_range: "Watch weight is outside 30–300 kg, so it was not added.",
+};
 
 function describe(h: ProfileHints): string {
   const parts: string[] = [];
@@ -26,12 +32,17 @@ export function WatchCard({
 }) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
+  const [weight, setWeight] = useState<WeightOutcome>("none");
+  const hasProfile =
+    hints.maxHr != null || hints.restingHr != null || hints.heightCm != null || hints.sex != null;
 
   async function use() {
     setState("saving");
     const result = await apply(hints);
-    if (result.ok) setState("saved");
-    else {
+    if (result.ok) {
+      setWeight(result.weight);
+      setState("saved");
+    } else {
       setError(result.error);
       setState("error");
     }
@@ -43,13 +54,14 @@ export function WatchCard({
       <p className="mt-1">{describe(hints)}.</p>
       {hints.weightKg != null && (
         <p className="mt-1 text-sm text-muted">
-          Weight is shown for reference and is not saved yet.
+          Weight goes to your body log as today&apos;s entry.
         </p>
       )}
       {state === "saved" ? (
-        <p className="mt-3" role="status">
-          Saved to your settings.
-        </p>
+        <div className="mt-3 space-y-1" role="status">
+          {hasProfile && <p>Saved to your settings.</p>}
+          {weight !== "none" && <p>{WEIGHT_TEXT[weight]}</p>}
+        </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button onClick={use} disabled={state === "saving"}>

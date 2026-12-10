@@ -5,6 +5,7 @@ import { BEST_LABELS, runningFrom, type SegmentRow } from "@/lib/comparison/load
 import type { BestLabel } from "@/lib/comparison/types";
 import type { Database } from "@/lib/supabase/database.types";
 import type { TrendRun } from "./types";
+import { localDate } from "./weeks";
 
 type Db = SupabaseClient<Database>;
 
@@ -13,7 +14,7 @@ const PAGE = 1000;
 /** Run ids per segments request, so the request URL stays short. */
 const ID_CHUNK = 20;
 
-type Page<T> = { data: T[] | null; error: { message: string } | null };
+export type Page<T> = { data: T[] | null; error: { message: string } | null };
 
 function check<T>(r: { data: T | null; error: { message: string } | null }): T | null {
   if (r.error) throw new Error(r.error.message);
@@ -21,7 +22,9 @@ function check<T>(r: { data: T | null; error: { message: string } | null }): T |
 }
 
 /** Every row of a query, one page of 1,000 at a time. */
-async function allRows<T>(page: (from: number, to: number) => PromiseLike<Page<T>>): Promise<T[]> {
+export async function allRows<T>(
+  page: (from: number, to: number) => PromiseLike<Page<T>>,
+): Promise<T[]> {
   const out: T[] = [];
   for (let from = 0; ; from += PAGE) {
     const rows = check(await page(from, from + PAGE - 1)) ?? [];
@@ -99,6 +102,25 @@ export async function loadTrendRuns(
     }
   }
   return runs;
+}
+
+/**
+ * The local date of every running activity of all time, oldest first, one per run. Reads only
+ * start times, every page, for the weekly streak.
+ */
+export async function loadRunDates(db: Db, userId: string, timeZone: string): Promise<string[]> {
+  const rows = await allRows<{ started_at: string }>(
+    (from, to) =>
+      db
+        .from("activities")
+        .select("started_at")
+        .eq("user_id", userId)
+        .in("sport", [...RUNNING_SPORTS])
+        .order("started_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to) as never,
+  );
+  return rows.map((r) => localDate(r.started_at, timeZone));
 }
 
 export type LastRun = {

@@ -7,6 +7,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  ComposedChart,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -23,7 +24,7 @@ export type TrendRow = {
 export type TrendSeries = { key: string; label: string; colour: string };
 
 /** Named number formats; a name, not a function, so server components can pass it. */
-export type ChartFormat = "km" | "count" | "pace" | "hr" | "min" | "eff";
+export type ChartFormat = "km" | "count" | "pace" | "hr" | "min" | "eff" | "kg";
 const FORMATS: Record<ChartFormat, (v: number) => string> = {
   km: (v) => `${v.toFixed(1)} km`,
   count: (v) => String(Math.round(v)),
@@ -31,6 +32,7 @@ const FORMATS: Record<ChartFormat, (v: number) => string> = {
   hr: (v) => formatHr(v).replace(" bpm", ""),
   min: (v) => `${Math.round(v)} min`,
   eff: (v) => v.toFixed(2),
+  kg: (v) => `${v.toFixed(1)} kg`,
 };
 
 const AXIS = { fontSize: 12, fill: "var(--muted)" };
@@ -60,6 +62,7 @@ export function TrendChart({
   highlightLast = false,
   height = 200,
   headingLevel = 2,
+  overlay,
 }: {
   title: string;
   rows: TrendRow[];
@@ -70,9 +73,14 @@ export function TrendChart({
   highlightLast?: boolean;
   height?: number;
   headingLevel?: 2 | 3;
+  /** A second measure drawn as a line on its own right-hand axis (bar charts only). */
+  overlay?: TrendSeries & { format: ChartFormat };
 }) {
   const descId = useId();
   const format = FORMATS[formatName];
+  const overlayFormat = overlay ? FORMATS[overlay.format] : null;
+  const keyed = overlay ? [...series, overlay] : series;
+  const formatFor = (key: string) => (overlay && key === overlay.key ? overlayFormat! : format);
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const hasData = rows.some((r) =>
     series.some((s) => value(r, s.key) != null && value(r, s.key) !== 0),
@@ -98,7 +106,10 @@ export function TrendChart({
       <Tooltip
         isAnimationActive={false}
         cursor={{ fill: "var(--surface-2)" }}
-        formatter={(v, key) => [format(Number(v)), series.find((s) => s.key === key)?.label ?? key]}
+        formatter={(v, key) => [
+          formatFor(String(key))(Number(v)),
+          keyed.find((s) => s.key === key)?.label ?? key,
+        ]}
         contentStyle={TOOLTIP}
       />
     </>
@@ -108,9 +119,9 @@ export function TrendChart({
     <figure className="rounded-xl border border-border bg-surface p-4">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <Heading className="text-lg">{title}</Heading>
-        {series.length > 1 && (
+        {keyed.length > 1 && (
           <ul aria-label="Key" className="flex flex-wrap gap-3 text-sm text-muted">
-            {series.map((s) => (
+            {keyed.map((s) => (
               <li key={s.key} className="flex items-center gap-1.5">
                 <span
                   aria-hidden
@@ -145,6 +156,38 @@ export function TrendChart({
                     />
                   ))}
                 </LineChart>
+              ) : overlay ? (
+                <ComposedChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+                  {axes}
+                  <YAxis
+                    yAxisId="overlay"
+                    orientation="right"
+                    domain={["auto", "auto"]}
+                    tick={AXIS}
+                    tickFormatter={(v) => overlayFormat!(Number(v))}
+                    stroke="var(--border)"
+                    width={60}
+                  />
+                  {series.map((s) => (
+                    <Bar
+                      key={s.key}
+                      dataKey={s.key}
+                      fill={s.colour}
+                      radius={[4, 4, 0, 0]}
+                      isAnimationActive={false}
+                    />
+                  ))}
+                  <Line
+                    yAxisId="overlay"
+                    type="linear"
+                    dataKey={overlay.key}
+                    stroke={overlay.colour}
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: overlay.colour }}
+                    connectNulls
+                    isAnimationActive={false}
+                  />
+                </ComposedChart>
               ) : (
                 <BarChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                   {axes}
@@ -172,7 +215,7 @@ export function TrendChart({
             <thead>
               <tr>
                 <th scope="col">Period</th>
-                {series.map((s) => (
+                {keyed.map((s) => (
                   <th key={s.key} scope="col">
                     {s.label}
                   </th>
@@ -186,9 +229,9 @@ export function TrendChart({
                     {r.label}
                     {r.partial ? " (so far)" : ""}
                   </th>
-                  {series.map((s) => {
+                  {keyed.map((s) => {
                     const v = value(r, s.key);
-                    return <td key={s.key}>{v == null ? "–" : format(v)}</td>;
+                    return <td key={s.key}>{v == null ? "–" : formatFor(s.key)(v)}</td>;
                   })}
                 </tr>
               ))}

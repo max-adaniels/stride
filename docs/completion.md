@@ -12,7 +12,8 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 3     | Activity views and map       | Done and verified live 2026-12-07; 1,000-run load check deferred |
 | 4     | Analysis and coaching        | Done and verified live 2026-12-08                                |
 | 5     | Comparison with earlier runs | Done; live import checked 2026-12-08                             |
-| 6     | Dashboard and trends         | Built 2026-12-10; not yet checked live                           |
+| 6     | Dashboard and trends         | Done; checked live 2026-12-10                                    |
+| 7a    | Body log and weekly streak   | Built 2026-12-10; not yet checked live                           |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -189,6 +190,27 @@ Deferred minor items: the Dashboard streak cannot count past its 8 loaded weeks 
 
 Left for Phase 7: the weight overlay on the distance chart and the AI summary block.
 
-## Next: Phase 7
+## Phase 7a: body log and weekly streak (built 2026-12-10)
 
-AI summary, privacy zones, body log, data controls (F13, F14, F15, F19).
+Phase 7 is split into four pieces, each with its own pull request, in the order the owner agreed: 7a body log and weekly streak, 7b edit/delete/export, 7c privacy zones, 7d AI summary.
+
+Design: `docs/superpowers/specs/2026-12-10-phase-7a-body-log-and-weekly-streak-design.md`. Plan: `docs/superpowers/plans/2026-12-10-phase-7a-body-log-and-weekly-streak.md`. No migration.
+
+What exists now:
+
+- **`/body`:**
+  - Details (height, optional sex), saved apart from Settings.
+  - Add measurement: date, weight, optional body fat, resting heart rate and note. One entry per date, and the date can't be in the future (profile time zone).
+  - Weight chart with a 7-day average, ranges 4 weeks to all, latest weight and change over the range.
+  - Entries table with edit in place and confirmed delete.
+  - "Use 52 bpm as your resting heart rate?" when the newest logged reading differs from Settings. Accepting it re-checks past runs; "Not now" hides it until a newer reading.
+  - It only records and charts: no targets, BMI, calories or diet advice.
+- **Settings** links to `/body` ("Body and personal details").
+- **Trends:** "Show weight" adds the weekly mean weight as a line on the weekly distance chart, with its own axis. It appears only when there are entries.
+- **Import:** "Use these" on the watch card adds the watch weight as today's body entry. It never overwrites one, and a weight outside 30–300 kg is skipped with a message.
+- **Dashboard:** the streak is now weeks in a row with a run. The current week keeps it alive until it ends. A flame grows with this week's runs (1 small, 2 medium, 3+ large), and the run count is always in text. The streak counts over all runs, not just the 8 loaded weeks.
+- **Tests:** 942 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+## Next: Phase 7b
+
+Edit, delete and export (F14): edit run name, type, notes and effort (editing the type re-runs analysis); delete a run with its data and file; "Export my data" zip (CSV, JSON, original files, body entries); "Delete everything".

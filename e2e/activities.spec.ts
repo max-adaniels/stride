@@ -10,6 +10,8 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
     "/",
     "/trends",
     "/trends?range=all",
+    "/body",
+    "/body?range=all",
   ]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login/);

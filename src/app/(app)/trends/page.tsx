@@ -6,6 +6,8 @@ import { loadTrendRuns } from "@/lib/trends/load";
 import { buildTrends, parseRange } from "@/lib/trends/range";
 import { localDate } from "@/lib/trends/weeks";
 import { TrendsView } from "./trends-view";
+import { loadBodyEntries } from "@/lib/body/load";
+import { weeklyMeanWeight } from "@/lib/body/weight";
 
 export const metadata = { title: "Trends" };
 
@@ -27,5 +29,21 @@ export default async function TrendsPage({
     auth.user.id,
     range.from ? zonedToUtcIso(range.from, "00:00", timeZone) : null,
   );
-  return <TrendsView trends={buildTrends(runs, range, { today, timeZone })} />;
+  const trends = buildTrends(runs, range, { today, timeZone });
+  const show = (Array.isArray(params.weight) ? params.weight[0] : params.weight) === "1";
+  // A cheap count decides whether to offer the overlay; entries load only when it is shown.
+  const { count } = await supabase
+    .from("body_measurements")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", auth.user.id);
+  const available = (count ?? 0) > 0;
+  const entries =
+    show && available && trends.unit === "week"
+      ? await loadBodyEntries(supabase, auth.user.id)
+      : [];
+  const values = weeklyMeanWeight(
+    entries,
+    trends.buckets.map((b) => b.start),
+  );
+  return <TrendsView trends={trends} weight={{ show, available, values }} />;
 }
