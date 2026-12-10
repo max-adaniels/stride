@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Stream } from "@/lib/activity/types";
+import { haversineM } from "@/lib/activity/geo";
 import { buildRouteMapData } from "./route-data";
 
 function stream(n: number, over: Partial<Stream> = {}): Stream {
@@ -123,5 +124,103 @@ describe("buildRouteMapData", () => {
   it("keeps at most about 40 kilometre markers", () => {
     const long = stream(3000, { dist: Array.from({ length: 3000 }, (_, i) => i * 40) });
     expect(buildRouteMapData(long, null)!.kmMarkers.length).toBeLessThanOrEqual(40);
+  });
+});
+
+describe("buildRouteMapData with privacy zones", () => {
+  const HOME = { id: "z", label: "Home", lat: 0, lng: 0, radiusM: 300 };
+  const away = (lat: number, lng: number) => haversineM(0, 0, lat, lng);
+
+  /** Starts at home, runs 2.2 km east and comes back home: n samples each way. */
+  function outAndBack(n = 100): Stream {
+    const out = Array.from({ length: n }, (_, i) => (0.02 * i) / (n - 1));
+    const lng = [...out, ...out.slice(0, -1).reverse()];
+    const dist = [0];
+    for (let i = 1; i < lng.length; i++)
+      dist.push(dist[i - 1] + haversineM(0, lng[i - 1], 0, lng[i]));
+    return {
+      t: dist.map((d) => d / 3),
+      lat: lng.map((_, i) => (i < n ? 0 : 0.0001)),
+      lng,
+      dist,
+      alt: lng.map(() => null),
+      hr: lng.map(() => 150),
+      cad: lng.map(() => null),
+      spd: lng.map(() => 3),
+    };
+  }
+
+  it("hides the line, start, finish, markers, samples and bounds inside zones", () => {
+    const d = buildRouteMapData(outAndBack(), null, 1500, [HOME])!;
+    const pts: [number, number][] = [
+      [d.start.lat, d.start.lng],
+      [d.finish.lat, d.finish.lng],
+      ...d.kmMarkers.map((m) => [m.lat, m.lng] as [number, number]),
+      ...d.samples.map((s) => [s.lat, s.lng] as [number, number]),
+      ...d.collection.features.flatMap((f) =>
+        f.geometry.coordinates.map(([lng, lat]) => [lat, lng] as [number, number]),
+      ),
+      ...d.lines.flatMap((l) => l.coordinates.map(([lng, lat]) => [lat, lng] as [number, number])),
+    ];
+    for (const [lat, lng] of pts) expect(away(lat, lng)).toBeGreaterThanOrEqual(299.5);
+    // Bounds hug the visible route: the west edge is the zone edge, not home.
+    expect(away(0, d.bounds[0][0])).toBeGreaterThanOrEqual(299.5);
+    expect(Math.abs(away(d.start.lat, d.start.lng) - 300)).toBeLessThan(1);
+    expect(Math.abs(away(d.finish.lat, d.finish.lng) - 300)).toBeLessThan(1);
+  });
+
+  it("never bridges a zone after thinning", () => {
+    const s = outAndBack(250);
+    const d = buildRouteMapData(s, null, 10, [{ ...HOME, lng: 0.01 }])!;
+    for (const f of d.collection.features) {
+      const [[lng1, lat1], [lng2, lat2]] = f.geometry.coordinates;
+      for (let k = 0; k <= 20; k++) {
+        const t = k / 20;
+        expect(
+          haversineM(0, 0.01, lat1 + (lat2 - lat1) * t, lng1 + (lng2 - lng1) * t),
+        ).toBeGreaterThanOrEqual(290);
+      }
+    }
+  });
+
+  it("is unchanged without privacy zones", () => {
+    expect(buildRouteMapData(stream(50), null, 1500, [])).toEqual(
+      buildRouteMapData(stream(50), null),
+    );
+  });
+
+  it("returns null when the whole route is inside a zone", () => {
+    const s = outAndBack(20);
+    expect(
+      buildRouteMapData(s, null, 1500, [{ ...HOME, radiusM: 1000, lng: 0.005 }]),
+    ).not.toBeNull();
+    expect(
+      buildRouteMapData(s, null, 1500, [
+        { ...HOME, radiusM: 1000, lng: 0.005 },
+        { ...HOME, id: "z2", radiusM: 1000, lng: 0.015 },
+      ]),
+    ).toBeNull();
+  });
+
+  it("never puts a km marker inside a zone when a distance is missing", () => {
+    // East-west every ~11 m through the zone; km 2 falls at the zone centre.
+    const n = 201;
+    const lng = Array.from({ length: n }, (_, i) => -0.01 + (0.02 * i) / (n - 1));
+    const dist: (number | null)[] = lng.map((x) => haversineM(0, -0.01, 0, x) + 2000 - 1113.2);
+    const firstInside = lng.findIndex((x) => haversineM(0, 0, 0, x) <= 300);
+    dist[firstInside] = null;
+    const s: Stream = {
+      t: lng.map((_, i) => i),
+      lat: lng.map(() => 0),
+      lng,
+      dist,
+      alt: lng.map(() => null),
+      hr: lng.map(() => 150),
+      cad: lng.map(() => null),
+      spd: lng.map(() => 3),
+    };
+    const d = buildRouteMapData(s, null, 1500, [HOME])!;
+    expect(d.kmMarkers.map((m) => m.km)).not.toContain(2);
+    for (const m of d.kmMarkers) expect(away(m.lat, m.lng)).toBeGreaterThan(300);
   });
 });

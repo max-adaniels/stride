@@ -4,24 +4,30 @@ import { routeThumbPath } from "@/lib/map/route-thumb";
 const W = 96;
 const H = 64;
 
-/** 96 x 64 route preview drawn from the simplified route; a quiet placeholder when there is none. */
-export function RouteThumb({ route }: { route: unknown }) {
-  const points = routeThumbPath(route, W, H);
+/**
+ * 96 x 64 route preview drawn from the visible pieces of the simplified route (parts inside
+ * privacy zones already removed); a quiet placeholder when there is none.
+ */
+export function RouteThumb({ pieces }: { pieces: [number, number][][] }) {
+  const paths = routeThumbPath(pieces, W, H);
   return (
     <div
       className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2"
       style={{ width: W, height: H }}
     >
-      {points ? (
+      {paths ? (
         <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route preview">
-          <polyline
-            points={points}
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
+          {paths.map((points, i) => (
+            <polyline
+              key={i}
+              points={points}
+              fill="none"
+              stroke="var(--primary)"
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          ))}
         </svg>
       ) : (
         <>

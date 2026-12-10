@@ -8,6 +8,8 @@ import {
   parseFilters,
 } from "@/lib/activities/filters";
 import { getProfileTimezone, listActivities } from "@/lib/activities/list";
+import { routePieces } from "@/lib/map/privacy";
+import { loadPrivacyZones } from "@/lib/map/privacy-load";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ActivityRow } from "./activity-row";
 import { FiltersForm } from "./filters-form";
@@ -23,6 +25,9 @@ export default async function ActivitiesPage({
   const supabase = await createSupabaseServerClient();
   const timeZone = await getProfileTimezone(supabase);
   const { rows, hasMore, error } = await listActivities(supabase, filters, timeZone);
+  // Thumbnails leave out the parts of each route inside the owner's privacy zones.
+  const { data: auth } = await supabase.auth.getUser();
+  const privacyZones = auth.user ? await loadPrivacyZones(supabase, auth.user.id) : [];
   const filtered = hasActiveFilters(filters);
 
   const withLimit = (limit: number) => {
@@ -79,7 +84,7 @@ export default async function ActivitiesPage({
           <ul className="space-y-3">
             {rows.map((row) => (
               <li key={row.id}>
-                <ActivityRow row={row} />
+                <ActivityRow row={row} pieces={routePieces(row.route_geojson, privacyZones)} />
               </li>
             ))}
           </ul>

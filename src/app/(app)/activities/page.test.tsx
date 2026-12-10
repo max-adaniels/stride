@@ -6,7 +6,15 @@ vi.mock("@/lib/activities/list", async (orig) => ({
   ...(await orig<typeof import("@/lib/activities/list")>()),
   listActivities: (...a: unknown[]) => listActivities(...a),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+  }),
+}));
+const loadPrivacyZones = vi.fn();
+vi.mock("@/lib/map/privacy-load", () => ({
+  loadPrivacyZones: (...a: unknown[]) => loadPrivacyZones(...a),
+}));
 
 import ActivitiesPage from "./page";
 
@@ -31,7 +39,10 @@ async function renderPage(params: Record<string, string> = {}) {
 }
 
 describe("Activities page", () => {
-  beforeEach(() => listActivities.mockReset());
+  beforeEach(() => {
+    listActivities.mockReset();
+    loadPrivacyZones.mockReset().mockResolvedValue([]);
+  });
 
   it("shows the empty state with an Import link when nothing has been imported", async () => {
     listActivities.mockResolvedValue({ rows: [], hasMore: false, error: null });
@@ -66,5 +77,35 @@ describe("Activities page", () => {
     listActivities.mockResolvedValue({ rows: [row(1)], hasMore: false, error: null });
     await renderPage();
     expect(screen.queryByRole("link", { name: "Load more" })).not.toBeInTheDocument();
+  });
+
+  const crossing = {
+    type: "LineString",
+    coordinates: [
+      [-0.01, 0],
+      [0.01, 0],
+    ],
+  };
+
+  it("clips thumbnails with the owner's zones", async () => {
+    loadPrivacyZones.mockResolvedValue([{ id: "z", label: "Home", lat: 0, lng: 0, radiusM: 300 }]);
+    listActivities.mockResolvedValue({
+      rows: [{ ...row(1), route_geojson: crossing, has_gps: true }],
+      hasMore: false,
+      error: null,
+    });
+    const { container } = render(await ActivitiesPage({ searchParams: Promise.resolve({}) }));
+    expect(loadPrivacyZones).toHaveBeenCalledWith(expect.anything(), "u1");
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+  });
+
+  it("draws the whole route when there are no zones", async () => {
+    listActivities.mockResolvedValue({
+      rows: [{ ...row(1), route_geojson: crossing, has_gps: true }],
+      hasMore: false,
+      error: null,
+    });
+    const { container } = render(await ActivitiesPage({ searchParams: Promise.resolve({}) }));
+    expect(container.querySelectorAll("polyline")).toHaveLength(1);
   });
 });

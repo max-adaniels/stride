@@ -55,6 +55,7 @@ describe("server views hand the client chart only serialisable props", () => {
       data: {
         timeZone: TZ,
         numbers: buildDashboard(runs, { today: TODAY, timeZone: TZ }),
+        lastRunPieces: [],
         lastRun: {
           id: "a1",
           name: "Run",

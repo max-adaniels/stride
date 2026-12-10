@@ -16,6 +16,8 @@ export type DashboardData = {
   timeZone: string;
   numbers: DashboardNumbers;
   lastRun: LastRun | null;
+  /** The last run's route outside the owner's privacy zones. */
+  lastRunPieces: [number, number][][];
   bests: CurrentBest[];
 };
 
@@ -134,7 +136,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             Last run
           </h2>
           <div className="flex gap-4">
-            <RouteThumb route={lastRun.route} />
+            <RouteThumb pieces={data.lastRunPieces} />
             <div className="min-w-0 space-y-1">
               <Link
                 href={`/activities/${lastRun.id}`}

@@ -2,6 +2,7 @@ import { capSamples, distancePoints } from "@/lib/activity/streams";
 import type { Stream } from "@/lib/activity/types";
 import type { Zone } from "@/lib/hr-zones";
 import { colourRoute, kmMarkers } from "./colour-route";
+import { insideAnyZone, maskStream, type PrivacyZone } from "./privacy";
 
 export type RouteMapFeature = {
   type: "Feature";
@@ -36,8 +37,11 @@ export function buildRouteMapData(
   stream: Stream,
   zones: Zone[] | null,
   maxSamples = 1500,
+  privacyZones: PrivacyZone[] = [],
 ): RouteMapData | null {
-  const s = capSamples(stream, maxSamples);
+  // Hidden after thinning, so thinning can never bridge a zone; every marker, sample and bound
+  // below comes from the masked stream only.
+  const s = maskStream(capSamples(stream, maxSamples), privacyZones);
   const plain = colourRoute(s, "plain", zones);
   if (plain.features.length === 0) return null;
   const pace = colourRoute(s, "pace", zones);
@@ -105,7 +109,11 @@ export function buildRouteMapData(
       (p): p is { distM: number; lat: number; lng: number } => p.lat != null && p.lng != null,
     );
 
-  const allKm = kmMarkers(stream);
+  // A marker is placed on the straight line between two fixes with a distance, which can cross a
+  // zone when a distance is missing inside it, so markers inside a zone are dropped as well.
+  const allKm = kmMarkers(maskStream(stream, privacyZones)).filter(
+    (m) => !insideAnyZone(m.lat, m.lng, privacyZones),
+  );
   const step = Math.ceil(allKm.length / MAX_KM_MARKERS) || 1;
 
   return {

@@ -12,8 +12,6 @@ export type ChartPoint = {
   hr: number | null;
   alt: number | null;
   cad: number | null;
-  lat: number | null;
-  lng: number | null;
 };
 
 const DRIVERS: ChartMetric[] = ["pace", "hr", "alt", "cad"];
@@ -27,8 +25,6 @@ export function buildChartPoints(stream: Stream, target = 600): ChartPoint[] {
     hr: stream.hr[i],
     alt: stream.alt[i],
     cad: stream.cad[i],
-    lat: stream.lat[i],
-    lng: stream.lng[i],
   }));
   if (all.length <= target) return all;
 

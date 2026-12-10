@@ -10,6 +10,7 @@ it("selects the stored time zone so the list agrees with the detail page", () =>
 it("uses the run's stored time zone when the offset is missing", () => {
   render(
     <ActivityRow
+      pieces={[]}
       row={{
         id: "11111111-1111-4111-8111-111111111111",
         name: "Abroad",

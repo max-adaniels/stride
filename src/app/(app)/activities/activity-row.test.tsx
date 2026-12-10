@@ -22,7 +22,7 @@ const base: ActivityListRow = {
 
 describe("ActivityRow", () => {
   it("shows the headline numbers and links to the run", () => {
-    render(<ActivityRow row={base} />);
+    render(<ActivityRow row={base} pieces={[]} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", `/activities/${base.id}`);
     expect(screen.getByText("8.43 km")).toBeInTheDocument();
     expect(screen.getByText("42:10")).toBeInTheDocument();
@@ -32,7 +32,7 @@ describe("ActivityRow", () => {
   });
 
   it("keeps the four stats in fixed grid columns, so values line up from row to row", () => {
-    render(<ActivityRow row={{ ...base, avg_hr: null }} />);
+    render(<ActivityRow row={{ ...base, avg_hr: null }} pieces={[]} />);
     const stats = screen.getByText("8.43 km").closest("dl")!;
     expect(stats).toHaveClass("grid", "grid-cols-2", "sm:grid-cols-4");
     // A missing value still holds its column.
@@ -40,28 +40,50 @@ describe("ActivityRow", () => {
   });
 
   it("hides the verdict badge when there is no verdict, and labels it in text when there is", () => {
-    const { rerender } = render(<ActivityRow row={base} />);
+    const { rerender } = render(<ActivityRow row={base} pieces={[]} />);
     expect(screen.queryByText("Solid run")).not.toBeInTheDocument();
-    rerender(<ActivityRow row={{ ...base, verdict: "solid" }} />);
+    rerender(<ActivityRow row={{ ...base, verdict: "solid" }} pieces={[]} />);
     expect(screen.getByText("Solid run")).toBeInTheDocument();
   });
 
   it("tags manual runs", () => {
-    render(<ActivityRow row={{ ...base, source: "manual" }} />);
+    render(<ActivityRow row={{ ...base, source: "manual" }} pieces={[]} />);
     expect(screen.getByText("manual")).toBeInTheDocument();
   });
 
   it("draws a thumbnail only when a route exists", () => {
-    const route = {
-      type: "LineString",
-      coordinates: [
-        [28, -26],
-        [28.01, -26.01],
-      ],
-    };
-    const { container, rerender } = render(<ActivityRow row={base} />);
+    const { container, rerender } = render(<ActivityRow row={base} pieces={[]} />);
     expect(container.querySelector("polyline")).toBeNull();
-    rerender(<ActivityRow row={{ ...base, route_geojson: route, has_gps: true }} />);
+    rerender(
+      <ActivityRow
+        row={{ ...base, has_gps: true }}
+        pieces={[
+          [
+            [28, -26],
+            [28.01, -26.01],
+          ],
+        ]}
+      />,
+    );
     expect(container.querySelector("polyline")).not.toBeNull();
+  });
+
+  it("draws one line per visible piece of the route", () => {
+    const { container } = render(
+      <ActivityRow
+        row={{ ...base, has_gps: true }}
+        pieces={[
+          [
+            [28, -26],
+            [28.01, -26],
+          ],
+          [
+            [28.03, -26],
+            [28.04, -26.01],
+          ],
+        ]}
+      />,
+    );
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
   });
 });

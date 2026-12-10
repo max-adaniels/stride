@@ -14,9 +14,26 @@ vi.mock("@/lib/activities/detail", async (orig) => ({
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({}) }));
 vi.mock("./delete-action", () => ({ deleteActivity: vi.fn() }));
 
+const loadPrivacyZones = vi.fn();
+vi.mock("@/lib/map/privacy-load", () => ({
+  loadPrivacyZones: (...a: unknown[]) => loadPrivacyZones(...a),
+}));
+
 vi.mock("./route-map", () => ({
-  RouteMap: ({ data }: { data: { collection: { features: unknown[] } } | null }) =>
-    data ? <p>Map with {data.collection.features.length} segments</p> : <p>No route recorded</p>,
+  RouteMap: ({
+    data,
+    hiddenByZones,
+  }: {
+    data: { collection: { features: unknown[] } } | null;
+    hiddenByZones?: boolean;
+  }) =>
+    data ? (
+      <p>Map with {data.collection.features.length} segments</p>
+    ) : hiddenByZones ? (
+      <p>This route is inside your privacy zones.</p>
+    ) : (
+      <p>No route recorded</p>
+    ),
 }));
 
 import ActivityPage from "./page";
@@ -25,6 +42,7 @@ const ID = "11111111-1111-4111-8111-111111111111";
 
 const activity = {
   id: ID,
+  user_id: "u1",
   name: "Morning run",
   source: "fit",
   sport: "running",
@@ -75,9 +93,18 @@ const gpsStream = {
   spd: [2.8, 2.8, 2.8],
 };
 
-async function renderPage(id = ID) {
-  render(await ActivityPage({ params: Promise.resolve({ id }) }));
+async function renderPage(id = ID, reveal?: string) {
+  render(
+    await ActivityPage({
+      params: Promise.resolve({ id }),
+      searchParams: Promise.resolve(reveal ? { reveal } : {}),
+    }),
+  );
 }
+
+beforeEach(() => {
+  loadPrivacyZones.mockReset().mockResolvedValue([]);
+});
 
 describe("Activity detail page", () => {
   beforeEach(() => getActivityDetail.mockReset());
@@ -429,5 +456,102 @@ describe("Activity detail page", () => {
     expect(
       screen.queryByRole("heading", { name: /^Run and walk segments/ }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Activity detail page with privacy zones", () => {
+  // 41 samples heading north from -26 in 55 m steps; the middle one has a latitude found nowhere else.
+  const MARK = "-26.0101234";
+  const n = 41;
+  const lat = Array.from({ length: n }, (_, i) => (i === 20 ? Number(MARK) : -26 + i * -0.0005));
+  const longStream = {
+    t: lat.map((_, i) => i * 20),
+    lat,
+    lng: lat.map(() => 28),
+    dist: lat.map((_, i) => i * 55.6),
+    alt: lat.map(() => null),
+    hr: lat.map(() => 150),
+    cad: lat.map(() => null),
+    spd: lat.map(() => 2.8),
+  };
+  const zone = { id: "z1", label: "Home", lat: -26.01, lng: 28, radiusM: 300 };
+
+  /** Every prop in the element tree, without rendering, as one string. */
+  function allProps(node: unknown, seen = new Set<unknown>()): string {
+    if (!node || typeof node !== "object" || seen.has(node)) return "";
+    seen.add(node);
+    if (Array.isArray(node)) return node.map((c) => allProps(c, seen)).join("");
+    const el = node as { props?: Record<string, unknown> };
+    if (!el.props) return "";
+    const { children, ...rest } = el.props;
+    return (
+      JSON.stringify(rest, (_k, v) => (typeof v === "function" ? undefined : v)) +
+      allProps(children, seen)
+    );
+  }
+
+  it("hides by default and offers Show full route", async () => {
+    loadPrivacyZones.mockResolvedValue([zone]);
+    getActivityDetail.mockResolvedValue({ ...detail(), stream: longStream });
+    await renderPage();
+    expect(loadPrivacyZones).toHaveBeenCalledWith(expect.anything(), "u1");
+    expect(screen.getByRole("link", { name: "Show full route" })).toHaveAttribute(
+      "href",
+      `/activities/${ID}?reveal=1`,
+    );
+    expect(screen.getByText("Parts inside your privacy zones are hidden.")).toBeInTheDocument();
+  });
+
+  it("sends no coordinate inside a zone to any prop", async () => {
+    loadPrivacyZones.mockResolvedValue([zone]);
+    getActivityDetail.mockResolvedValue({ ...detail(), stream: longStream });
+    const tree = await ActivityPage({
+      params: Promise.resolve({ id: ID }),
+      searchParams: Promise.resolve({}),
+    });
+    expect(allProps(tree)).not.toContain(MARK.slice(1));
+    // The same check finds the point when the route is revealed, so it really looks.
+    const full = await ActivityPage({
+      params: Promise.resolve({ id: ID }),
+      searchParams: Promise.resolve({ reveal: "1" }),
+    });
+    expect(allProps(full)).toContain(MARK.slice(1));
+  });
+
+  it("reveal=1 shows the full route and offers Hide private areas", async () => {
+    loadPrivacyZones.mockResolvedValue([zone]);
+    getActivityDetail.mockResolvedValue({ ...detail(), stream: longStream });
+    await renderPage(ID, "1");
+    expect(screen.getByRole("link", { name: "Hide private areas" })).toHaveAttribute(
+      "href",
+      `/activities/${ID}`,
+    );
+    expect(screen.getByText("Showing the full route.")).toBeInTheDocument();
+  });
+
+  it("has no toggle without zones", async () => {
+    getActivityDetail.mockResolvedValue({ ...detail(), stream: longStream });
+    await renderPage();
+    expect(screen.queryByRole("link", { name: "Show full route" })).toBeNull();
+    expect(screen.getByText(/^Map with \d+ segments$/)).toBeInTheDocument();
+  });
+
+  it("says the route is inside your zones when nothing is visible", async () => {
+    loadPrivacyZones.mockResolvedValue([
+      { ...zone, radiusM: 1000 },
+      { ...zone, id: "z2", lat: -26, radiusM: 1000 },
+      { ...zone, id: "z3", lat: -26.02, radiusM: 1000 },
+    ]);
+    getActivityDetail.mockResolvedValue({ ...detail(), stream: longStream });
+    await renderPage();
+    expect(screen.getByText("This route is inside your privacy zones.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Show full route" })).toBeInTheDocument();
+  });
+
+  it("still says No route recorded for a run without GPS when zones exist", async () => {
+    loadPrivacyZones.mockResolvedValue([zone]);
+    getActivityDetail.mockResolvedValue(detail({ has_gps: false }));
+    await renderPage();
+    expect(screen.getByText("No route recorded")).toBeInTheDocument();
   });
 });

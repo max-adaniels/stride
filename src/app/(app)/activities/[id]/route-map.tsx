@@ -72,9 +72,12 @@ function nearestByPosition(samples: RouteMapData["samples"], lng: number, lat: n
 export function RouteMap({
   data,
   distanceLabel,
+  hiddenByZones = false,
 }: {
   data: RouteMapData | null;
   distanceLabel: string;
+  /** The route exists but every part of it is inside the owner's privacy zones. */
+  hiddenByZones?: boolean;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<any>(null);
@@ -248,7 +251,7 @@ export function RouteMap({
     return (
       <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-muted">
         <MapPinOff aria-hidden size={24} strokeWidth={1.75} />
-        <p>No route recorded</p>
+        <p>{hiddenByZones ? "This route is inside your privacy zones." : "No route recorded"}</p>
       </div>
     );
   }

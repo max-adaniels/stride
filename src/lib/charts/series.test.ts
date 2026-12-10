@@ -20,6 +20,12 @@ function stream(
 }
 
 describe("buildChartPoints", () => {
+  it("carries no coordinates, so no location reaches the browser with the charts", () => {
+    const keys = Object.keys(buildChartPoints(stream(20))[0]);
+    expect(keys).not.toContain("lat");
+    expect(keys).not.toContain("lng");
+  });
+
   it("keeps nulls for stationary samples in short streams", () => {
     const s = stream(20, (i) => (i === 10 ? { spd: 0.1 } : {}));
     const pts = buildChartPoints(s);

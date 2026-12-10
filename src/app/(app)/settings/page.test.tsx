@@ -29,6 +29,19 @@ vi.mock("./settings-form", () => ({
 vi.mock("./your-data", () => ({
   YourData: ({ today }: { today: string }) => <p>your data {today}</p>,
 }));
+const loadPrivacyZones = vi.fn();
+const loadLatestRunStart = vi.fn();
+vi.mock("@/lib/map/privacy-load", () => ({
+  loadPrivacyZones: (...a: unknown[]) => loadPrivacyZones(...a),
+  loadLatestRunStart: (...a: unknown[]) => loadLatestRunStart(...a),
+}));
+vi.mock("./privacy-zones", () => ({
+  PrivacyZones: ({ zones, center }: { zones: unknown[]; center: unknown }) => (
+    <p>
+      zones {zones.length} centre {JSON.stringify(center)}
+    </p>
+  ),
+}));
 vi.mock("./recheck-runs", () => ({
   RecheckRuns: () => <button type="button">Re-check all runs</button>,
 }));
@@ -39,6 +52,8 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
   countStale.mockReset().mockResolvedValue(3);
   runCount = 45;
+  loadPrivacyZones.mockReset().mockResolvedValue([]);
+  loadLatestRunStart.mockReset().mockResolvedValue(null);
 });
 
 describe("SettingsPage your data", () => {
@@ -81,5 +96,32 @@ describe("SettingsPage re-check", () => {
     countStale.mockResolvedValue(0);
     render(await SettingsPage());
     expect(screen.getByText("All runs are up to date")).toBeInTheDocument();
+  });
+});
+
+describe("SettingsPage privacy zones", () => {
+  const zone = { id: "z", label: "Home", lat: -26.1, lng: 28.05, radiusM: 300 };
+
+  it("shows the Privacy zones section above Your data, centred on the first zone", async () => {
+    loadPrivacyZones.mockResolvedValue([zone]);
+    loadLatestRunStart.mockResolvedValue([-30, 20]);
+    render(await SettingsPage());
+    const heading = screen.getByRole("heading", { name: "Privacy zones" });
+    expect(loadPrivacyZones).toHaveBeenCalledWith(supabase, "user-1");
+    expect(screen.getByText("zones 1 centre [-26.1,28.05]")).toBeInTheDocument();
+    const yourData = screen.getByRole("heading", { name: "Your data" });
+    expect(
+      heading.compareDocumentPosition(yourData) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("centres on the latest run start without zones, else nowhere", async () => {
+    loadLatestRunStart.mockResolvedValue([-30, 20]);
+    const { unmount } = render(await SettingsPage());
+    expect(screen.getByText("zones 0 centre [-30,20]")).toBeInTheDocument();
+    unmount();
+    loadLatestRunStart.mockResolvedValue(null);
+    render(await SettingsPage());
+    expect(screen.getByText("zones 0 centre null")).toBeInTheDocument();
   });
 });

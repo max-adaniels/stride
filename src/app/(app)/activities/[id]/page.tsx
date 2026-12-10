@@ -11,6 +11,7 @@ import {
   formatLocalDateTime,
   formatPace,
 } from "@/lib/format";
+import { loadPrivacyZones } from "@/lib/map/privacy-load";
 import { buildRouteMapData } from "@/lib/map/route-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { DeleteRunButton } from "./delete-run-button";
@@ -19,6 +20,7 @@ import { ComparisonPanel } from "./comparison-panel";
 import { HoverProvider } from "./hover-context";
 import { LapsTable } from "./laps-table";
 import { NotFoundState } from "./not-found-state";
+import { PrivacyToggle } from "./privacy-toggle";
 import { RouteMap } from "./route-map";
 import { RunCharts } from "./run-charts";
 import { SegmentsTable } from "./segments-table";
@@ -40,8 +42,15 @@ function parseNotAssessed(value: unknown): { area: string; reason: string }[] {
   );
 }
 
-export default async function ActivityPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ActivityPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ reveal?: string }>;
+}) {
   const { id } = await params;
+  const revealed = (await searchParams)?.reveal === "1";
   const supabase = await createSupabaseServerClient();
   const detail = await getActivityDetail(supabase, id);
   if (!detail) return <NotFoundState />;
@@ -51,7 +60,13 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
   const zones = zonesForProfile(profile);
   // Thin the series on the server so only about 600 points travel to the browser.
   const chartPoints = stream && !manual ? buildChartPoints(stream) : [];
-  const mapData = stream && a.has_gps && !manual ? buildRouteMapData(stream, zones) : null;
+  // Privacy zones are applied on the server, so hidden parts never reach the page unless revealed.
+  const privacyZones = await loadPrivacyZones(supabase, a.user_id);
+  const applied = revealed ? [] : privacyZones;
+  const hasRoute = stream != null && a.has_gps && !manual;
+  const mapData = hasRoute ? buildRouteMapData(stream, zones, undefined, applied) : null;
+  const hiddenByZones =
+    hasRoute && mapData == null && applied.length > 0 && buildRouteMapData(stream, zones) != null;
   const walking = a.is_run_walk
     ? walkingRanges(
         segments.map((s) => ({
@@ -127,7 +142,16 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
                 Manual run: no map or charts
               </p>
             ) : (
-              <RouteMap data={mapData} distanceLabel={formatDistanceKm(a.distance_m)} />
+              <>
+                <RouteMap
+                  data={mapData}
+                  distanceLabel={formatDistanceKm(a.distance_m)}
+                  hiddenByZones={hiddenByZones}
+                />
+                {hasRoute && privacyZones.length > 0 && (
+                  <PrivacyToggle id={a.id} revealed={revealed} />
+                )}
+              </>
             )}
           </div>
           <div className="lg:sticky lg:top-4 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:self-start">

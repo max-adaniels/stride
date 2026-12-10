@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { countStale } from "@/lib/analysis/recheck";
+import { loadLatestRunStart, loadPrivacyZones } from "@/lib/map/privacy-load";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/trends/weeks";
+import { PrivacyZones } from "./privacy-zones";
 import { SettingsForm } from "./settings-form";
 import { YourData } from "./your-data";
 
@@ -26,12 +28,18 @@ export default async function SettingsPage() {
     ? await supabase.from("profiles").select("*").eq("user_id", auth.user.id).maybeSingle()
     : { data: null };
 
-  const [stale, totalRuns] = auth.user
+  const [stale, totalRuns, privacyZones, latestStart] = auth.user
     ? await Promise.all([
         countStale(supabase, auth.user.id).catch(() => null),
         countRuns(supabase, auth.user.id),
+        loadPrivacyZones(supabase, auth.user.id),
+        loadLatestRunStart(supabase, auth.user.id),
       ])
-    : [0, 0];
+    : [0, 0, [], null];
+  // The zone map opens on the first zone, else where the newest run started, else the world.
+  const zoneCenter: [number, number] | null = privacyZones[0]
+    ? [privacyZones[0].lat, privacyZones[0].lng]
+    : latestStart;
 
   return (
     <section className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6">
@@ -51,6 +59,14 @@ export default async function SettingsPage() {
               : `${stale} ${stale === 1 ? "run was" : "runs were"} checked with older rules or settings`}
         </p>
       </SettingsForm>
+      {auth.user && (
+        <section aria-labelledby="privacy-zones" className="mt-6 border-t border-border pt-4">
+          <h2 id="privacy-zones" className="mb-1 text-lg">
+            Privacy zones
+          </h2>
+          <PrivacyZones zones={privacyZones} center={zoneCenter} />
+        </section>
+      )}
       {auth.user && (
         <section aria-labelledby="your-data" className="mt-6 border-t border-border pt-4">
           <h2 id="your-data" className="mb-3 text-lg">

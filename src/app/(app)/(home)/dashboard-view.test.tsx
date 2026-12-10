@@ -33,7 +33,7 @@ const numbers = buildDashboard(
   { today: TODAY, timeZone: TZ },
 );
 
-const data = { timeZone: TZ, numbers, lastRun, bests };
+const data = { timeZone: TZ, numbers, lastRun, lastRunPieces: [], bests };
 
 describe("DashboardView", () => {
   it("shows this week against last week", () => {
@@ -132,5 +132,26 @@ describe("DashboardView", () => {
   it("has no accessibility violations", async () => {
     const { container } = render(<DashboardView data={data} />);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("draws the last run thumbnail from the clipped pieces", () => {
+    const { container } = render(
+      <DashboardView
+        data={{
+          ...data,
+          lastRunPieces: [
+            [
+              [28, -26],
+              [28.01, -26],
+            ],
+            [
+              [28.03, -26],
+              [28.04, -26.01],
+            ],
+          ],
+        }}
+      />,
+    );
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
   });
 });
