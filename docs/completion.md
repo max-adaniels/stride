@@ -15,7 +15,7 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 6     | Dashboard and trends         | Done; checked live 2026-12-10                                    |
 | 7a    | Body log and weekly streak   | Done; checked live 2026-12-10                                    |
 | 7b    | Delete and export            | Done; export checked live 2026-12-10                             |
-| 7c    | Privacy zones                | Built 2026-12-10; not yet checked live                           |
+| 7c    | Privacy zones                | Done; hiding checked live 2026-12-10                             |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
