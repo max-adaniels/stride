@@ -13,6 +13,7 @@ const METHODS = [
   "delete",
   "eq",
   "in",
+  "not",
   "gte",
   "lte",
   "order",

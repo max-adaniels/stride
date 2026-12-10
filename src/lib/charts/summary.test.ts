@@ -9,8 +9,6 @@ const p = (distM: number, pace: number | null, hr: number | null = null): ChartP
   hr,
   alt: null,
   cad: null,
-  lat: null,
-  lng: null,
 });
 
 describe("describeSeries", () => {

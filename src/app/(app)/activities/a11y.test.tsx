@@ -19,8 +19,13 @@ vi.mock("@/lib/activities/detail", async (orig) => ({
     return d && { findings: [], ...d };
   },
 }));
-vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({}) }));
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: async () => ({
+    auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) },
+  }),
+}));
 vi.mock("./[id]/delete-action", () => ({ deleteActivity: vi.fn() }));
+vi.mock("@/lib/map/privacy-load", () => ({ loadPrivacyZones: async () => [] }));
 vi.mock("./[id]/route-map", () => ({
   RouteMap: ({ data }: { data: unknown }) =>
     data ? <section aria-label="Route map" /> : <p>No route recorded</p>,

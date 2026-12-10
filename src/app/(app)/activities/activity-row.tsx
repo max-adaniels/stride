@@ -19,13 +19,20 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function ActivityRow({ row }: { row: ActivityListRow }) {
+export function ActivityRow({
+  row,
+  pieces,
+}: {
+  row: ActivityListRow;
+  /** The visible parts of the route, already clipped by the owner's privacy zones. */
+  pieces: [number, number][][];
+}) {
   return (
     <Link
       href={`/activities/${row.id}`}
       className="flex min-h-11 gap-4 rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] transition-colors hover:bg-surface-2"
     >
-      <RouteThumb route={row.route_geojson} />
+      <RouteThumb pieces={pieces} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <h2 className="truncate text-lg">{row.name}</h2>

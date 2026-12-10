@@ -14,7 +14,8 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 5     | Comparison with earlier runs | Done; live import checked 2026-12-08                             |
 | 6     | Dashboard and trends         | Done; checked live 2026-12-10                                    |
 | 7a    | Body log and weekly streak   | Done; checked live 2026-12-10                                    |
-| 7b    | Delete and export            | Built 2026-12-10; not yet checked live                           |
+| 7b    | Delete and export            | Done; export checked live 2026-12-10                             |
+| 7c    | Privacy zones                | Built 2026-12-10; not yet checked live                           |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -224,6 +225,18 @@ What exists now:
   - "Delete everything" needs the word DELETE (checked again on the server). It removes every row and every stored file, keeps the sign-in, and signs out. The next sign-in recreates a default profile.
 - **Tests:** 993 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
 
-## Next: Phase 7c
+## Phase 7c: privacy zones (built 2026-12-10)
 
-Privacy zones (F15): circles drawn on the map whose parts of a route are hidden on maps and thumbnails.
+Design: `docs/superpowers/specs/2026-12-10-phase-7c-privacy-zones-design.md`. Plan: `docs/superpowers/plans/2026-12-10-phase-7c-privacy-zones.md`. No migration: the `privacy_zones` table existed since Phase 1.
+
+What exists now:
+
+- **Settings, Privacy zones:** a list of zones with Delete, and an Add form. Click the map (or type Latitude and Longitude) to place the centre, pick a Radius (m) from 100 to 1000 (default 300) and a Label (default "Home"), then "Save zone". Up to 10 zones.
+- **Hiding:** whenever a route is drawn, the parts inside any zone are cut out on the server, so they never reach the browser. This covers the run page map (line, start and finish, km markers, hover points, map bounds), the Activities thumbnails and the Dashboard last-run thumbnail. A route is cut where it crosses the circle, even between two GPS points that are both outside it. Stored data, charts and exports are unchanged.
+- **Run page:** with at least one zone, "Show full route" reveals the whole route for that visit (`?reveal=1`), and "Hide private areas" hides it again. A run entirely inside zones says "This route is inside your privacy zones."
+- Chart data no longer carries coordinates.
+- **Tests:** 1059 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+## Next: Phase 7d
+
+AI summary (F13): a short plain-language summary of each run.

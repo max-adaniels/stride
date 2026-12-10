@@ -12,8 +12,6 @@ const pt = (distM: number, over: Partial<ChartPoint> = {}): ChartPoint => ({
   hr: 150,
   alt: 1500,
   cad: 168,
-  lat: null,
-  lng: null,
   ...over,
 });
 
