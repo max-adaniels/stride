@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { countStale } from "@/lib/analysis/recheck";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { localDate } from "@/lib/trends/weeks";
 import { SettingsForm } from "./settings-form";
+import { YourData } from "./your-data";
 
 export const metadata = { title: "Settings" };
 
@@ -49,6 +51,17 @@ export default async function SettingsPage() {
               : `${stale} ${stale === 1 ? "run was" : "runs were"} checked with older rules or settings`}
         </p>
       </SettingsForm>
+      {auth.user && (
+        <section aria-labelledby="your-data" className="mt-6 border-t border-border pt-4">
+          <h2 id="your-data" className="mb-3 text-lg">
+            Your data
+          </h2>
+          <YourData
+            userId={auth.user.id}
+            today={localDate(new Date().toISOString(), profile?.timezone ?? "UTC")}
+          />
+        </section>
+      )}
       <form action="/auth/signout" method="post" className="mt-6 border-t border-border pt-4">
         <Button type="submit" variant="secondary">
           Sign out

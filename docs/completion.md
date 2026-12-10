@@ -13,7 +13,8 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 4     | Analysis and coaching        | Done and verified live 2026-12-08                                |
 | 5     | Comparison with earlier runs | Done; live import checked 2026-12-08                             |
 | 6     | Dashboard and trends         | Done; checked live 2026-12-10                                    |
-| 7a    | Body log and weekly streak   | Built 2026-12-10; not yet checked live                           |
+| 7a    | Body log and weekly streak   | Done; checked live 2026-12-10                                    |
+| 7b    | Delete and export            | Built 2026-12-10; not yet checked live                           |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -209,8 +210,20 @@ What exists now:
 - **Trends:** "Show weight" adds the weekly mean weight as a line on the weekly distance chart, with its own axis. It appears only when there are entries.
 - **Import:** "Use these" on the watch card adds the watch weight as today's body entry. It never overwrites one, and a weight outside 30–300 kg is skipped with a message.
 - **Dashboard:** the streak is now weeks in a row with a run. The current week keeps it alive until it ends. A flame grows with this week's runs (1 small, 2 medium, 3+ large), and the run count is always in text. The streak counts over all runs, not just the 8 loaded weeks.
-- **Tests:** 942 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+- **Tests:** 945 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
 
-## Next: Phase 7b
+## Phase 7b: delete and export (built 2026-12-10)
 
-Edit, delete and export (F14): edit run name, type, notes and effort (editing the type re-runs analysis); delete a run with its data and file; "Export my data" zip (CSV, JSON, original files, body entries); "Delete everything".
+Design: `docs/superpowers/specs/2026-12-10-phase-7b-delete-and-export-design.md`. Plan: `docs/superpowers/plans/2026-12-10-phase-7b-delete-and-export.md`. No migration. Editing a run was already built in Phase 3.
+
+What exists now:
+
+- **Delete a run:** "Delete" on the run page asks first. It removes the run, its laps, splits, segments, streams, bests, findings and summary (by cascade) and its original file, then returns to Activities.
+- **Settings, Your data:**
+  - "Export my data" builds `stride-export-<date>.zip` in the browser, with progress. It holds `activities.csv`, `body.csv`, every table as JSON (`data/`), one stream file per run (`data/streams/`), the original files (`originals/`) and a README. An original that can't be downloaded is listed in the README instead of failing the export.
+  - "Delete everything" needs the word DELETE (checked again on the server). It removes every row and every stored file, keeps the sign-in, and signs out. The next sign-in recreates a default profile.
+- **Tests:** 993 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+## Next: Phase 7c
+
+Privacy zones (F15): circles drawn on the map whose parts of a route are hidden on maps and thumbnails.

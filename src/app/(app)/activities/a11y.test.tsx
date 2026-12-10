@@ -20,6 +20,7 @@ vi.mock("@/lib/activities/detail", async (orig) => ({
   },
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({}) }));
+vi.mock("./[id]/delete-action", () => ({ deleteActivity: vi.fn() }));
 vi.mock("./[id]/route-map", () => ({
   RouteMap: ({ data }: { data: unknown }) =>
     data ? <section aria-label="Route map" /> : <p>No route recorded</p>,
