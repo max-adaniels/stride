@@ -12,6 +12,7 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 3     | Activity views and map       | Done and verified live 2026-12-07; 1,000-run load check deferred |
 | 4     | Analysis and coaching        | Done and verified live 2026-12-08                                |
 | 5     | Comparison with earlier runs | Done; live import checked 2026-12-08                             |
+| 6     | Dashboard and trends         | Built 2026-12-10; not yet checked live                           |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -168,6 +169,26 @@ The owner imported two more real runs. Both were saved with engine 4.1.0 and the
 
 Deferred minor items: a manual run can reach a verdict from E1–E3 alone; the panel's similar-run count includes runs without a pace, so the last-5 block can be missing without explanation; a failed comparison query fails the whole run page and analysis instead of dropping the comparison; the test that a re-check ignores later runs uses mocks, not seeded data; an empty `.claude/worktrees/activity-ui` folder is left after removing that worktree (a program held it open).
 
-## Next: Phase 6
+## Phase 6: dashboard and trends (built 2026-12-10)
 
-Dashboard and trends (F11, F12): Dashboard cards and 8-week bars, Trends page, period rules T1 to T5.
+Plan (with the decisions, which the owner chose not to review): `docs/superpowers/plans/2026-12-10-phase-6-dashboard-and-trends.md`. No migration.
+
+What exists now:
+
+- **Trends core** (`src/lib/trends/`, pure and tested): local dates in the profile time zone, weeks starting Monday, weekly or monthly buckets (distance, time, runs, pace from totals, time-weighted heart rate, zone seconds, efficiency in metres per heartbeat), the Dashboard numbers (this week, last week, 8 weeks, streak, rest days) and the period rules.
+- **Period rules T1–T5** (thresholds in `PERIOD` in `config.ts`), worked out on every view and never stored: T1 runs per week and gaps over 7 days (including since the last run); T2 last week against the 4 before; T3 time in zones 1 and 2 over whole sessions; T4 metres per heartbeat, last 4 weeks against the 4 before (running stretches for run/walk runs); T5 five or more days in a row. T1–T4 use complete weeks only; T5 also counts the current week. Under 4 complete weeks the page says how many more are needed.
+- **Loader** (`load.ts`): runs from a date, paged past 1,000 rows, with running numbers for run/walk runs; the last run with its most important finding; the current best at each distance (one ordered query per distance). Every query filters by user id.
+- **Dashboard (`/`):** this week against last week, the 8-week distance bars, last run (route, stats, verdict, top finding), streak and rest, personal bests; a welcome screen with "Import runs" when there are no runs. It loads only its 8 weeks of runs.
+- **Trends (`/trends`):** ranges 4 weeks, 12 weeks, 1 year and all (plain links, `?range=`); "Coaching for this range" with "What to change", "What's working", "Worth knowing" and "Not assessed"; charts for distance, runs, pace, heart rate, time in zones and efficiency, by week, or by month when "all" spans more than 53 weeks. Each chart has a hidden table for screen readers.
+- **Ranges:** each is that many complete weeks plus the current one; charts start at the first run's week if that is later.
+- **Tests:** 868 unit and component tests (axe on both pages, and a check that the server views pass the client chart no function props), 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+Review outcome (fixed, each with a failing test first): the views passed formatting functions to the client chart, which Next refuses at render time (now named formats); "4 weeks" could never reach 4 complete weeks; rest days ignored a last run older than 8 weeks; charts were padded before the first run; no Import prompt on the default range with no runs; T1 missed the gap since the last run and compared a rounded average; paging had no tie-breaker; the last run's top finding showed its kind by colour only; T3 said "running time" for whole-session time; no Dashboard loading skeleton.
+
+Deferred minor items: the Dashboard streak cannot count past its 8 loaded weeks (about 56 days); run/walk segments for "all" load in sequential chunks of 20 runs (correct, slower with a long history); no signed-in end-to-end test (the suite has no test sign-in).
+
+Left for Phase 7: the weight overlay on the distance chart and the AI summary block.
+
+## Next: Phase 7
+
+AI summary, privacy zones, body log, data controls (F13, F14, F15, F19).

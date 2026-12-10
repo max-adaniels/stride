@@ -18,7 +18,7 @@ export type History = {
   hasEarlierRun: boolean;
 };
 
-const BEST_LABELS: BestLabel[] = ["1km", "1mi", "5km", "10km", "longest"];
+export const BEST_LABELS: BestLabel[] = ["1km", "1mi", "5km", "10km", "longest"];
 
 const SUMMARY_COLUMNS =
   "id, name, started_at, sport, distance_m, moving_s, avg_hr, avg_cadence_spm, start_lat, start_lng, is_run_walk";
@@ -36,7 +36,7 @@ type SummaryRow = {
   start_lng: number | string | null;
   is_run_walk: boolean;
 };
-type SegmentRow = {
+export type SegmentRow = {
   activity_id: string;
   kind: string;
   duration_s: number | string;
@@ -78,7 +78,7 @@ function toSummary(r: SummaryRow): RunSummary {
  * more (as the Phase 4 rules use); share of time running counts every run segment against run,
  * walk and stand time, matching W1.
  */
-function runningFrom(segments: SegmentRow[]): RunSummary["running"] {
+export function runningFrom(segments: SegmentRow[]): RunSummary["running"] {
   const runs = segments.filter((s) => s.kind === "run");
   const counted = segments.filter((s) => ["run", "walk", "stand"].includes(s.kind));
   const stretches = runs.filter((s) => Number(s.duration_s) >= MIN_STRETCH_S);

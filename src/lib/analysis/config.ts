@@ -100,6 +100,19 @@ export const W2 = {
   priority: 12,
 };
 
+/**
+ * Period rules (Phase 6) over the selected Trends range. Shares and changes are fractions.
+ * Computed on view and never stored, so they carry no engine version.
+ */
+export const PERIOD = {
+  minWeeks: 4,
+  T1: { problemUnder: 2, strengthFrom: 3, maxGapDays: 7, priority: 20, gapPriority: 25 },
+  T2: { previousWeeks: 4, problemOver: 0.3, watchOver: 0.2, strengthWithin: 0.1, priority: 10 },
+  T3: { problemUnder: 0.7, strengthFrom: 0.75, minRuns: 3, priority: 30 },
+  T4: { weeks: 8, change: 0.02, minRunsPerHalf: 2, priority: 40 },
+  T5: { watchFromDays: 5, priority: 15 },
+};
+
 /** Doubtful heart-rate data (rule D1) downgrade. */
 export const D1_DOWNGRADE_CODES = ["H1", "H2", "W2"] as const;
 export const D1_DOWNGRADE_SENTENCE = "Heart-rate data looked doubtful on this run.";

@@ -7,6 +7,9 @@ test("signed-out visitors are sent to the login page", async ({ page }) => {
     "/activities/11111111-1111-4111-8111-111111111111",
     "/activities/11111111-1111-4111-8111-111111111111/edit",
     "/activities?runType=easy&limit=60",
+    "/",
+    "/trends",
+    "/trends?range=all",
   ]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/login/);
