@@ -45,7 +45,7 @@ export function formatEvidenceValue(key: string, value: unknown): string {
 }
 
 /** "driftPercent" becomes "Drift", "firstHalfPace" becomes "First half pace". */
-function evidenceLabel(key: string): string {
+export function evidenceLabel(key: string): string {
   const words = key
     .replace(/(Percent|Spm|Seconds|SPerKm|Points)$/, "")
     .replace(/([a-z])M$/, "$1")
