@@ -1,0 +1,53 @@
+import { Button } from "@/components/ui/button";
+import { countStale } from "@/lib/analysis/recheck";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { SettingsForm } from "./settings-form";
+
+export const metadata = { title: "Settings" };
+
+async function countRuns(
+  supabase: Awaited<ReturnType<typeof createSupabaseServerClient>>,
+  userId: string,
+): Promise<number> {
+  const { count } = await supabase
+    .from("activities")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId);
+  return count ?? 0;
+}
+
+export default async function SettingsPage() {
+  const supabase = await createSupabaseServerClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const { data: profile } = auth.user
+    ? await supabase.from("profiles").select("*").eq("user_id", auth.user.id).maybeSingle()
+    : { data: null };
+
+  const [stale, totalRuns] = auth.user
+    ? await Promise.all([
+        countStale(supabase, auth.user.id).catch(() => null),
+        countRuns(supabase, auth.user.id),
+      ])
+    : [0, 0];
+
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6">
+      <h1 className="text-2xl md:text-[28px]">Settings</h1>
+      <SettingsForm profile={profile} totalRuns={totalRuns}>
+        <h2 className="text-lg">Run checks</h2>
+        <p className="mt-1 text-sm text-muted">
+          {stale === null
+            ? "Could not check run status"
+            : stale === 0
+              ? "All runs are up to date"
+              : `${stale} ${stale === 1 ? "run was" : "runs were"} checked with older rules or settings`}
+        </p>
+      </SettingsForm>
+      <form action="/auth/signout" method="post" className="mt-6 border-t border-border pt-4">
+        <Button type="submit" variant="secondary">
+          Sign out
+        </Button>
+      </form>
+    </section>
+  );
+}

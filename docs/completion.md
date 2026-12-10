@@ -1,0 +1,173 @@
+# Stride: completion log
+
+Last updated 2026-12-08. This file records what has been built and verified so far. It holds no secrets.
+
+## Status at a glance
+
+| Phase | Scope                        | State                                                            |
+| ----- | ---------------------------- | ---------------------------------------------------------------- |
+| 0     | Project shell, CI, deploy    | Done                                                             |
+| 1     | Data foundation and sign-in  | Done and verified live                                           |
+| 2     | Import pipeline (FIT files)  | Done and verified live 2026-11-08                                |
+| 3     | Activity views and map       | Done and verified live 2026-12-07; 1,000-run load check deferred |
+| 4     | Analysis and coaching        | Done and verified live 2026-12-08                                |
+| 5     | Comparison with earlier runs | Done; live import checked 2026-12-08                             |
+
+Live site: https://stride-vert-psi.vercel.app/
+Repository: https://github.com/max-adaniels/stride
+
+## Phase 0: shell, CI, deploy
+
+- Next.js 15 (App Router), React 19, TypeScript, Tailwind 4.
+- Vitest for unit tests, Playwright for end-to-end tests, ESLint and Prettier.
+- GitHub Actions CI with `checks` and `e2e` jobs (plus `db` added in Phase 1).
+- Deployed on Vercel from the `main` branch.
+- Fonts (Inter, Manrope) are self-hosted with `next/font/local`, because `next/font/google` failed in CI. Licences are in `src/app/fonts/`.
+
+## Phase 1: data foundation and sign-in
+
+### Database (Supabase project `stride-prod`)
+
+- Four migrations in `supabase/migrations/`: schema, row-level security, storage bucket `fit-originals`, and a hardening fix (`set_updated_at` runs with an empty `search_path`).
+- All four are applied to production.
+- RLS is proven by `supabase/tests/rls.test.sql`: another signed-in user and an anonymous caller cannot read or write the owner's rows. It passed on production (run in a rolled-back transaction) and runs in CI in the `db` job.
+- Generated types are in `src/lib/supabase/database.types.ts`.
+
+### Sign-in and owner lock
+
+- Magic-link sign-in (PKCE) through `@supabase/ssr`: `/login`, `/auth/callback`, `/auth/signout`.
+- Middleware checks `getUser()` and decides allow, redirect to login, or deny. It fails closed if `OWNER_EMAIL` is not set.
+- The login form gives the same neutral message whatever the email, and shows a clear message for an expired link.
+
+### Settings
+
+- `/settings` stores profile data (age, resting and max heart rate, optional watch zone bounds) with Zod validation.
+- Heart-rate zones are computed in `src/lib/hr-zones.ts`: from the watch bounds if given, otherwise 50 to 100 percent of max in 10 percent steps, with a resting-HR (reserve) option. Max HR is estimated as round(208 - 0.7 x age) when not entered.
+- The live zone preview only uses values inside the field limits, so half-typed input never shows nonsense.
+- Verified on the live site: Settings loads and saves correctly.
+
+### Tests
+
+- 72 unit tests and 30 end-to-end tests passing locally; CI `checks` and `e2e` green.
+
+### Review outcome
+
+- Fixed: zone preview with half-typed values; README claim that the database blocks other users (it is the RLS policies plus disabled sign-ups).
+- Rulings: no owner-email RLS policy (would hardcode the address; disabling sign-ups does the same job); signed-out shell e2e tests dropped; CI database test is a DO block, not pgTAP assertions.
+- Deferred minor items:
+  - The callback returns a 500 if Supabase env vars are missing.
+  - Server actions do not re-check `isOwnerEmail`; add this to any future service-role action.
+  - A magic link opened in a different browser shows "expired"; add a README line.
+
+## Owner steps (done 2026-11-07)
+
+1. Turned off "Allow new users to sign up" in Supabase. Only the existing owner account can sign in now.
+2. Deleted the old, paused Supabase project.
+
+Standing rule: never put the service role key in the repo or in chat; keep it only in Vercel environment variables.
+
+## Phase 2: import pipeline (built 2026-11-07)
+
+What exists now:
+
+- **Readers:** FIT (`@garmin/fitsdk`), GPX and TCX (`fast-xml-parser`), zips (`fflate`, nested up to 4 deep). Synthetic Forerunner 55 run/walk fixture built with the SDK encoder.
+- **Computation:** 1 km splits, best efforts (1 km, 1 mi, 5 km, 10 km, longest), heart-rate zone seconds, simplified route.
+- **Import page** `/import`: three methods with step-by-step help, drop zone, remembered watch folder, progress and Cancel, per-file results, summary, and an offer to use the watch's max/resting heart rate, height and sex (weight shown, not saved).
+- **Server:** owner-only routes for import, signed upload URL and import jobs; the `import_activity` database function (service role only) saves a run with laps, segments, splits and best efforts in one transaction; duplicates by hash, Garmin id, or start and moving time.
+- **Manual entry** `/activities/new`: live pace, inline errors, values kept after errors, time zone applied from the profile.
+- **Local check:** `scripts/inspect-fit.ts`.
+- **Tests:** 258 unit and component tests passing; typecheck, lint and build clean.
+
+Rulings made: zone seconds skip gaps over 60 s; a final split under 1 m is dropped; only the first session of a multi-session FIT file is read; GPX/TCX default names use the UTC hour; the 25 MB cap applies to activity files, not zips; zone choice order is profile reserve method, then watch bounds, then profile max; an import needs a job owned by the user; a null result from `import_activity` means "already imported".
+
+Note: `docs/02-technical-requirements.md` is not in this repository, so its section 3 was not updated; record the real Garmin export layout here after the owner's live check.
+
+### Owner checks (all passed 2026-11-08)
+
+The owner ran the inspector on the real file and compared it with Garmin Connect; imported on the live site; re-imported (already imported); fake `.fit` failed alone; large zip stayed responsive with Cancel working; manual run saved. Found and fixed on the way: the import worker used relative API URLs, which some browsers cannot resolve inside a worker (commit a17fb64; the worker now uses the site origin).
+
+## Phase 3: activity views and map (built 2026-11-08)
+
+What exists now:
+
+- **`/activities`:** newest first, 30 at a time with a "Load more" link, filters in the URL (search, dates, run type, distance range, source), route thumbnails, verdict badge when a verdict exists, empty, no-results and error states. The list query never reads time-series data.
+- **`/activities/[id]`:** headline stats, linked charts (pace, heart rate with zone bands, elevation, cadence; about 600 points each, walking shaded on run/walk runs, hidden text summaries), route map with plain, pace and heart-rate colouring and a legend, hover sync between charts and map, heart-rate zone bar, run/walk segments (run/walk runs only), splits (fastest and slowest tagged in text), laps, not-found, manual-run and no-route states.
+- **`/activities/[id]/edit`:** name, run type, effort and notes for any run.
+- **Helpers (pure, tested):** `src/lib/format.ts`, `src/lib/charts/*` (LTTB, series, summaries), `src/lib/map/*` (thumbnail, route colouring, map data, style), `src/lib/activities/*` (filters, list, detail, edit).
+- **Tests:** 393 unit and component tests, 34 end-to-end tests, an accessibility check (axe) on the list, detail and edit pages, plus a guard test proving axe really reports violations.
+
+Rulings made: `listActivities` returns an `error` message so the page can show an error state; the edit page changes only name, run type, effort and notes (editing a manual run's distance, time and heart-rate fields is deferred); heart-rate zones for the detail page come from the owner's profile (reserve method falls back to percent of maximum when resting heart rate is missing); chart and map data are thinned on the server (600 chart points, 1,500 route samples) so a 3-hour run sends well under a megabyte; the Vitest PostCSS config is inline so CSS imports do not load Next's.
+
+### Map tiles
+
+The map uses OpenStreetMap raster tiles until `NEXT_PUBLIC_MAPTILER_KEY` is set. To switch to MapTiler: create a free key, restrict it to `https://stride-vert-psi.vercel.app` and `http://localhost:3000`, and add it in Vercel (Production and Preview) and `.env.local`. No code change is needed. OpenStreetMap's tile servers are meant for light use; a private one-person app is fine.
+
+### Live check (2026-12-07)
+
+Checked on the live site with the real Forerunner 55 run: stats match the inspector and Garmin; map colouring (plain, pace, heart rate) works; hovering a chart moves the marker along the route; splits, laps and run/walk segments show; Edit saves and returns to the run; list filters and the no-results state work; no console errors. Not checked: a manual run (none exists yet).
+
+Found and fixed: the zone bar put the whole run in Z1. The Forerunner 55 writes `hrZoneHighBoundary` in bpm while labelling `hrCalcType` as `percentMaxHr`, and the parser treated the values as percentages, giving zones far above any real heart rate. The parser now always reads them as bpm (commit 0059967); the fixture writes bpm like the real watch. The one stored run's zone seconds were corrected by hand, to within about 10 s per zone of the watch's own totals. Also: `npm audit fix` for cross-spawn, fast-xml-parser and minimatch (commit 26acfd8), which had failed CI's audit step.
+
+Minor, not fixed: the cadence chart axis starts at -10; some very short "Stand" segments show a pace while others show "–"; saving the edit page takes 3 to 6 s.
+
+Deferred: the 1,000-run load check (`scripts/seed-activities.ts`, `/activities` under 2 s). It needs a local or preview database, which is not set up; run it before history grows large. Never against production.
+
+Review outcome (fixed, each with a failing test first): From and To filters now use the owner's time zone instead of UTC; a failed database query on the detail page now raises an error page instead of looking like "not found" or empty data; hovering a route with no distance samples no longer throws; a heart-rate reading in a gap between zones takes the lower zone instead of Z5; the list uses the run's stored time zone like the detail page; the seed script validates `--user` and `--count` and refuses to run without `--confirm <project host>`. Also fixed a flaky form test (it asserted before the form restored typed values).
+
+Deferred minor items from the review: hovering re-renders all four charts (fine in practice; split the cursor into its own subscriber if it ever feels slow); toggling light/dark rebuilds the map (use `setStyle` later); missing runs return a 200 page rather than a real 404; kilometre markers come from the full stream while the line uses the thinned one (markers are the more accurate of the two). Earlier items: editing a manual run's measured fields; Load more reloads the page rather than appending; the map is not sticky beside the charts on desktop yet (the right-hand column is kept for coaching panels in Phase 4); privacy zones arrive in Phase 7, so maps and thumbnails show the full route for now.
+
+## Phase 4: analysis and coaching (built 2026-12-07)
+
+Design: `docs/superpowers/specs/2026-12-07-phase-4-analysis-and-coaching-design.md`. Plan: `docs/superpowers/plans/2026-12-07-phase-4-analysis-and-coaching.md`.
+
+What exists now:
+
+- **Engine** (`src/lib/analysis/`, pure and deterministic, `ENGINE_VERSION` 4.0.0): rules P1–P4, H1–H4, C1, C2, D1, D2, W1, W2; verdicts Strong run, Solid run, Needs attention, Not enough data. Thresholds live in `config.ts`.
+- **Saving:** migration `20261207000001_analysis.sql` adds the `info` finding kind, `activities.not_assessed`, and `save_analysis` (service role only, locks the run row, replaces findings and recomputes zone seconds in one transaction).
+- **When runs are checked:** on import, Edit save, new manual run, any heart-rate settings change (max HR, resting HR, zone method, birth year), the "Re-check all runs" button in Settings, and "Check this run" / "Check again" on the run page.
+- **Coaching panel** on the run page: verdict, "What to improve", "What went well", "Worth knowing", and a "Not assessed" line (links to Edit when no run type is set). Right-hand sticky column on desktop; below the map on phones.
+- **Local check:** `npx tsx scripts/analyse-fit.ts <file.fit>` prints the findings.
+- **Tests:** 645 unit and component tests (including axe on the panel), 34 end-to-end tests; lint, typecheck, build and audit clean.
+
+Decisions (owner, from the design): 1 run/walk pacing uses running stretches of 30 s or more; 2 runs without a run type skip H2–H4; 3 Not enough data under 2 assessed rules, 1 km or 10 min; 4 verdict rules; 5 doubtful heart rate (D1) softens heart-rate Problems to Watch; 6 when re-checks run; 7 panel layout; 8 profile zones only; 9 `not_assessed` stored; 10 `info` kind; 11 no speed-based run/walk detection; 12 D1/D2 do not count as assessed; 13 Not enough data still shows findings.
+
+Decided during the build: wording reviewed by the owner (paces as m:ss /km, "Good cadence", H2 title names the run type); on run/walk runs D1's heart-rate-locked-to-cadence check looks only at walk breaks (running HR and cadence are naturally close); continuous runs count moving time only (speed under 0.5 m/s is a stop) for half and opening paces.
+
+Real-run check (local script, on my first real run): Needs attention with P2 Problem, W2 Watch, H1 Strength, C1 OK and W1 info; effort not assessed (no run type).
+
+### Live check (2026-12-08)
+
+The owner applied the migration (PR #1 merged), confirmed max HR in Settings, and pressed "Check this run" on the real run. The stored result matches the script: Needs attention with P2, W2, H1, C1 and W1, effort not assessed, and the hand-corrected zone seconds unchanged. One small difference: H1 drift differs by 0.4 points between the live check and the script (the live check reads the stored stream, the script the file); not explained yet, and it does not change the finding. The run page layout and collapsible tables were improved afterwards (PR #2).
+
+Deferred minor items: extra boundary and mask tests for the rules; the run/walk `NOT_ASSESSED` object is shared by reference (nothing mutates it); D1 counts long gaps inside walk breaks; `analyse-fit --run-type` is not validated; each save makes a second `getUser` call; any profile save marks all runs stale (harmless count); a network failure counting runs breaks the Settings page; percent evidence is not rounded by the panel (the engine rounds); an estimated max HR changes on 1 January without marking runs stale; continuous-run average pace divides stream moving time by the summary distance (skewed only if a stream is truncated); any Settings save resets the re-check progress display.
+
+## Phase 5: comparison with earlier runs (built 2026-12-08)
+
+Design: `docs/superpowers/specs/2026-12-08-phase-5-comparison-design.md`. Plan: `docs/superpowers/plans/2026-12-08-phase-5-comparison.md`. Merged as PR #3. No migration.
+
+What exists now:
+
+- **Comparison core** (`src/lib/comparison/`, pure and tested): similar runs (same sport, distance within 15 percent, strictly earlier start), same route (also start within 200 m and distance within 10 percent), last-5 average (pace from total time over total distance, heart rate and cadence weighted by time, needs 2 runs), best similar run, change wording ("2.8% faster", "within normal variation" under 2 percent or 3 bpm), efficiency (metres per heartbeat).
+- **Loader** (`load.ts`): earlier similar runs, earlier personal bests (one ordered query per distance, so the 1,000-row API limit never hides the real best), running numbers for run/walk runs, recent runs and per-km splits for `/compare`. Every query filters by user id.
+- **Engine 4.1.0:** new rules E1 New personal best, E2 Faster at the same effort, E3 Slower and working harder, W3 Running more/less of the session, for running sports only. Too few similar runs adds "comparison: needs 2 similar earlier runs, has N" to Not assessed.
+- **Comparison panel** on the run page: vs most recent similar run, vs best similar run, vs last-5 average, same-route times, new personal bests; each single-run block links to `/compare`. "Compare with another run" button in the run header.
+- **`/compare`:** plain GET pickers (similar runs suggested first, then the 50 most recent), difference table, summary sentence, pace-per-km overlay chart with a hidden table for screen readers; clear messages for an unknown, malformed or identical run and for different sports.
+- **Import:** suggests "Re-check all runs" when imported runs are older than runs already saved.
+- **Line endings:** `.gitattributes` (`* text=auto eol=lf`) so local Prettier and the pre-push check match CI on Windows.
+- **Tests:** 783 unit and component tests (axe on the panel, `/compare` and the overlay chart), 34 end-to-end tests; lint, typecheck, Prettier, build and audit clean.
+
+Decisions (owner): "faster" means whole-session pace from moving time, walk breaks included; route time is moving time; personal bests compare against all earlier running runs; panel computed on view, E findings stored; wording reviewed and approved, with the no-similar-runs line changed to "Comparisons start after your next run of about this distance."
+
+Decided during the build: a first effort at a new distance counts as a personal best when at least one earlier running run exists; the last-5 average leaves out time and efficiency; running share matches W1; E2 and E3 each count as an assessed rule; W3 is silent with fewer than 2 run/walk similar runs; the panel is a plain section, not collapsible; comparison dates show in UTC; the import hint also fires when the later run is a walk or ride; E3 rounds the heart-rate change before comparing it with 3 bpm.
+
+Review outcome (fixed, each with a failing test first): personal-best baselines could miss the true best once history passed about 200 runs (1,000-row API limit); W3 ignored run/walk runs older than the five most recent similar runs.
+
+### Live check (2026-12-08)
+
+The owner imported two more real runs. Both were saved with engine 4.1.0 and their stored findings match a local check with the same code: the first with P2, P1, C1, D2 and W1, comparison not assessed (0 similar runs); the second with P3, C1 and W1, comparison not assessed (1 similar run). Locally the second run's panel compares it with the first: faster overall, mainly from running a larger share of the session. Not yet checked: the panel and `/compare` in the browser, and the oldest run still shows engine 4.0.0 until "Re-check all runs" is pressed.
+
+Deferred minor items: a manual run can reach a verdict from E1–E3 alone; the panel's similar-run count includes runs without a pace, so the last-5 block can be missing without explanation; a failed comparison query fails the whole run page and analysis instead of dropping the comparison; the test that a re-check ignores later runs uses mocks, not seeded data; an empty `.claude/worktrees/activity-ui` folder is left after removing that worktree (a program held it open).
+
+## Next: Phase 6
+
+Dashboard and trends (F11, F12): Dashboard cards and 8-week bars, Trends page, period rules T1 to T5.

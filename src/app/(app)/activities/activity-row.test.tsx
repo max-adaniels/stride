@@ -1,0 +1,67 @@
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { ActivityListRow } from "@/lib/activities/list";
+import { ActivityRow } from "./activity-row";
+
+const base: ActivityListRow = {
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Morning run",
+  started_at: "2026-11-07T16:35:00Z",
+  utc_offset_min: 120,
+  timezone: "Africa/Johannesburg",
+  run_type: "easy",
+  distance_m: 8430,
+  moving_s: 2530,
+  avg_pace_s_per_km: 342,
+  avg_hr: 152,
+  verdict: null,
+  route_geojson: null,
+  source: "fit",
+  has_gps: false,
+};
+
+describe("ActivityRow", () => {
+  it("shows the headline numbers and links to the run", () => {
+    render(<ActivityRow row={base} />);
+    expect(screen.getByRole("link")).toHaveAttribute("href", `/activities/${base.id}`);
+    expect(screen.getByText("8.43 km")).toBeInTheDocument();
+    expect(screen.getByText("42:10")).toBeInTheDocument();
+    expect(screen.getByText("5:42 /km")).toBeInTheDocument();
+    expect(screen.getByText("152 bpm")).toBeInTheDocument();
+    expect(screen.getByText("Sat 7 Nov 2026, 18:35")).toBeInTheDocument();
+  });
+
+  it("keeps the four stats in fixed grid columns, so values line up from row to row", () => {
+    render(<ActivityRow row={{ ...base, avg_hr: null }} />);
+    const stats = screen.getByText("8.43 km").closest("dl")!;
+    expect(stats).toHaveClass("grid", "grid-cols-2", "sm:grid-cols-4");
+    // A missing value still holds its column.
+    expect(stats.querySelectorAll("dd")).toHaveLength(4);
+  });
+
+  it("hides the verdict badge when there is no verdict, and labels it in text when there is", () => {
+    const { rerender } = render(<ActivityRow row={base} />);
+    expect(screen.queryByText("Solid run")).not.toBeInTheDocument();
+    rerender(<ActivityRow row={{ ...base, verdict: "solid" }} />);
+    expect(screen.getByText("Solid run")).toBeInTheDocument();
+  });
+
+  it("tags manual runs", () => {
+    render(<ActivityRow row={{ ...base, source: "manual" }} />);
+    expect(screen.getByText("manual")).toBeInTheDocument();
+  });
+
+  it("draws a thumbnail only when a route exists", () => {
+    const route = {
+      type: "LineString",
+      coordinates: [
+        [28, -26],
+        [28.01, -26.01],
+      ],
+    };
+    const { container, rerender } = render(<ActivityRow row={base} />);
+    expect(container.querySelector("polyline")).toBeNull();
+    rerender(<ActivityRow row={{ ...base, route_geojson: route, has_gps: true }} />);
+    expect(container.querySelector("polyline")).not.toBeNull();
+  });
+});
