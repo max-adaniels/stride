@@ -26,6 +26,9 @@ vi.mock("./settings-form", () => ({
     </div>
   ),
 }));
+vi.mock("./your-data", () => ({
+  YourData: ({ today }: { today: string }) => <p>your data {today}</p>,
+}));
 vi.mock("./recheck-runs", () => ({
   RecheckRuns: () => <button type="button">Re-check all runs</button>,
 }));
@@ -36,6 +39,14 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
   countStale.mockReset().mockResolvedValue(3);
   runCount = 45;
+});
+
+describe("SettingsPage your data", () => {
+  it("shows the Your data section with today's date", async () => {
+    render(await SettingsPage());
+    expect(screen.getByRole("heading", { name: "Your data" })).toBeInTheDocument();
+    expect(screen.getByText(/^your data \d{4}-\d{2}-\d{2}$/)).toBeInTheDocument();
+  });
 });
 
 describe("SettingsPage re-check", () => {

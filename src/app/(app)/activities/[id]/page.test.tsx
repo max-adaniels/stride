@@ -12,6 +12,7 @@ vi.mock("@/lib/activities/detail", async (orig) => ({
   getActivityDetail: (...a: unknown[]) => getActivityDetail(...a),
 }));
 vi.mock("@/lib/supabase/server", () => ({ createSupabaseServerClient: async () => ({}) }));
+vi.mock("./delete-action", () => ({ deleteActivity: vi.fn() }));
 
 vi.mock("./route-map", () => ({
   RouteMap: ({ data }: { data: { collection: { features: unknown[] } } | null }) =>

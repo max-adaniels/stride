@@ -13,6 +13,7 @@ import {
 } from "@/lib/format";
 import { buildRouteMapData } from "@/lib/map/route-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { DeleteRunButton } from "./delete-run-button";
 import { CoachingPanel } from "./coaching-panel";
 import { ComparisonPanel } from "./comparison-panel";
 import { HoverProvider } from "./hover-context";
@@ -91,6 +92,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
             <Button asChild variant="secondary">
               <Link href={`/activities/${a.id}/edit`}>Edit</Link>
             </Button>
+            <DeleteRunButton id={a.id} />
           </div>
         </header>
 

@@ -41,7 +41,20 @@ export function makeFakeDb(queues: Record<string, FakeResult[]> = {}) {
       );
     return q;
   };
-  return { db: { from } as never, from, calls };
+  // Storage: storage.from(bucket).remove/list/download answer from the queue "storage:<method>".
+  const bucket = () => {
+    const b: Record<string, unknown> = {};
+    for (const m of ["remove", "list", "download"]) {
+      b[m] = (...args: unknown[]) => {
+        const key = `storage:${m}`;
+        (calls[key] ??= []).push([[m, args]]);
+        return Promise.resolve({ data: null, error: null, ...queues[key]?.shift() });
+      };
+    }
+    return b;
+  };
+  const storage = { from: bucket };
+  return { db: { from, storage } as never, from, calls, storage };
 }
 
 export const called = (log: FakeCall[], m: string, ...args: unknown[]) =>
