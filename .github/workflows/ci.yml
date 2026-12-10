@@ -41,5 +41,9 @@ jobs:
         with:
           # A fixed version: "latest" asks GitHub's API on every run and fails when rate-limited.
           version: 3.6.0
+      # Supabase's local ports (54320-54329) sit inside Linux's default range for temporary
+      # outgoing ports (32768-60999), so the parallel image pulls in `supabase start` can take
+      # 54322 first and the database fails with "address already in use". Move that range clear.
+      - run: sudo sysctl -w net.ipv4.ip_local_port_range="61000 65000"
       - run: supabase start
       - run: supabase test db
