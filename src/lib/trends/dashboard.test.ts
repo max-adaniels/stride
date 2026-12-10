@@ -27,28 +27,28 @@ describe("buildDashboard", () => {
     expect(d.weeks[7].start).toBe("2026-11-30");
   });
 
-  it("counts a streak ending today", () => {
-    const runs = ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"].map((d) => runOn(d));
-    expect(buildDashboard(runs, { today: TODAY, timeZone: TZ }).streakDays).toBe(4);
+  it("gives a weekly streak from all run dates when given", () => {
+    const d = buildDashboard([runOn("2026-12-01")], {
+      today: TODAY,
+      timeZone: TZ,
+      runDates: ["2026-11-10", "2026-11-17", "2026-11-24", "2026-12-01", "2026-12-02"],
+    });
+    expect(d.streak).toEqual({ weeks: 4, runsThisWeek: 2 });
   });
 
-  it("keeps a streak ending yesterday", () => {
-    const runs = ["2026-11-30", "2026-12-01"].map((d) => runOn(d));
-    expect(buildDashboard(runs, { today: TODAY, timeZone: TZ }).streakDays).toBe(2);
+  it("falls back to the runs it was given for the streak", () => {
+    const runs = ["2026-11-24", "2026-12-01"].map((x) => runOn(x));
+    expect(buildDashboard(runs, { today: TODAY, timeZone: TZ }).streak).toEqual({
+      weeks: 2,
+      runsThisWeek: 1,
+    });
   });
 
-  it("has no streak when the last run was before yesterday", () => {
-    const runs = ["2026-11-28", "2026-11-29", "2026-11-30"].map((d) => runOn(d));
-    const d = buildDashboard(runs, { today: TODAY, timeZone: TZ });
-    expect(d.streakDays).toBe(0);
-    expect(d.restDays).toBe(2);
-  });
-
-  it("counts two runs on one day once", () => {
-    const runs = [runOn("2026-12-02"), runOn("2026-12-02", { startedAt: "2026-12-02T15:00:00Z" })];
-    const d = buildDashboard(runs, { today: TODAY, timeZone: TZ });
-    expect(d.streakDays).toBe(1);
-    expect(d.restDays).toBe(0);
+  it("counts rest days from the last run", () => {
+    const runs = ["2026-11-28", "2026-11-29", "2026-11-30"].map((x) => runOn(x));
+    expect(buildDashboard(runs, { today: TODAY, timeZone: TZ }).restDays).toBe(2);
+    const same = [runOn("2026-12-02"), runOn("2026-12-02", { startedAt: "2026-12-02T15:00:00Z" })];
+    expect(buildDashboard(same, { today: TODAY, timeZone: TZ }).restDays).toBe(0);
   });
 
   it("counts rest days from a last run older than the 8 weeks it was given", () => {
@@ -58,12 +58,12 @@ describe("buildDashboard", () => {
       lastRunAt: "2026-09-23T05:00:00Z",
     });
     expect(d.restDays).toBe(70);
-    expect(d.streakDays).toBe(0);
+    expect(d.streak.weeks).toBe(0);
   });
 
   it("has no rest days without runs", () => {
     const d = buildDashboard([], { today: TODAY, timeZone: TZ });
     expect(d.restDays).toBeNull();
-    expect(d.streakDays).toBe(0);
+    expect(d.streak).toEqual({ weeks: 0, runsThisWeek: 0 });
   });
 });

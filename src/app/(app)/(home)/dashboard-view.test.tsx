@@ -71,16 +71,44 @@ describe("DashboardView", () => {
   it("shows the streak and rest", () => {
     render(<DashboardView data={data} />);
     const r = screen.getByRole("region", { name: "Streak and rest" });
-    expect(within(r).getByText("2 days in a row")).toBeInTheDocument();
+    // Runs on 24 Nov, 1 Dec and today: 2 weeks, 2 runs this week.
+    expect(within(r).getByText("2 weeks in a row")).toBeInTheDocument();
+    expect(within(r).getByText("2 runs this week")).toBeInTheDocument();
     expect(within(r).getByText("You ran today")).toBeInTheDocument();
+    const flame = r.querySelector("[data-size]");
+    expect(flame).toHaveAttribute("data-size", "medium");
+    expect(flame).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("shows a large flame from 3 runs this week and the singular week", () => {
+    const three = buildDashboard([], {
+      today: TODAY,
+      timeZone: TZ,
+      runDates: ["2026-11-30", "2026-12-01", "2026-12-02"],
+    });
+    render(<DashboardView data={{ ...data, numbers: three }} />);
+    const r = screen.getByRole("region", { name: "Streak and rest" });
+    expect(within(r).getByText("1 week in a row")).toBeInTheDocument();
+    expect(within(r).getByText("3 runs this week")).toBeInTheDocument();
+    expect(r.querySelector("[data-size]")).toHaveAttribute("data-size", "large");
   });
 
   it("says how long since the last run", () => {
     const old = buildDashboard([runOn("2026-11-28")], { today: TODAY, timeZone: TZ });
     render(<DashboardView data={{ ...data, numbers: old }} />);
     const r = screen.getByRole("region", { name: "Streak and rest" });
-    expect(within(r).getByText("No current streak")).toBeInTheDocument();
+    // 28 Nov is last week, so the streak is still alive at 1 week.
+    expect(within(r).getByText("1 week in a row")).toBeInTheDocument();
+    expect(within(r).getByText("No runs yet this week")).toBeInTheDocument();
+    expect(r.querySelector("[data-size]")).toBeNull();
     expect(within(r).getByText("4 days since your last run")).toBeInTheDocument();
+  });
+
+  it("says when there is no current streak", () => {
+    const old = buildDashboard([runOn("2026-11-18")], { today: TODAY, timeZone: TZ });
+    render(<DashboardView data={{ ...data, numbers: old }} />);
+    const r = screen.getByRole("region", { name: "Streak and rest" });
+    expect(within(r).getByText("No current streak")).toBeInTheDocument();
   });
 
   it("lists personal bests with links to their runs", () => {

@@ -87,4 +87,55 @@ describe("TrendsView", () => {
     const { container } = render(<TrendsView trends={view(training(6))} />);
     expect(await axe(container)).toHaveNoViolations();
   });
+
+  describe("weight overlay", () => {
+    it("has no weight link without body entries", () => {
+      render(<TrendsView trends={view(training(6))} />);
+      expect(screen.queryByRole("link", { name: "Show weight" })).toBeNull();
+    });
+
+    it("offers 'Show weight' when entries exist", () => {
+      render(
+        <TrendsView
+          trends={view(training(6))}
+          weight={{ show: false, available: true, values: [] }}
+        />,
+      );
+      expect(screen.getByRole("link", { name: "Show weight" })).toHaveAttribute(
+        "href",
+        "/trends?range=12w&weight=1",
+      );
+    });
+
+    it("shown: 'Hide weight', a Body link, ranges keep it, and the distance chart has it", () => {
+      const trends = view(training(6));
+      const values = trends.buckets.map((_, i) => (i === trends.buckets.length - 1 ? 72.5 : null));
+      render(<TrendsView trends={trends} weight={{ show: true, available: true, values }} />);
+      expect(screen.getByRole("link", { name: "Hide weight" })).toHaveAttribute(
+        "href",
+        "/trends?range=12w",
+      );
+      expect(screen.getByRole("link", { name: "Body" })).toHaveAttribute("href", "/body");
+      const nav = screen.getByRole("navigation", { name: "Range" });
+      expect(within(nav).getByRole("link", { name: "1 year" })).toHaveAttribute(
+        "href",
+        "/trends?range=1y&weight=1",
+      );
+      const distance = screen.getByRole("table", { name: "Weekly distance" });
+      expect(within(distance).getByRole("columnheader", { name: "Weight" })).toBeInTheDocument();
+      expect(distance).toHaveTextContent("72.5 kg");
+      const runs = screen.getByRole("table", { name: "Runs per week" });
+      expect(within(runs).queryByRole("columnheader", { name: "Weight" })).toBeNull();
+    });
+
+    it("monthly buckets: no overlay, and says why", () => {
+      const runs = [runOn("2024-06-03"), runOn("2026-11-30")];
+      const trends = buildTrends(runs, parseRange("all", TODAY), { today: TODAY, timeZone: TZ });
+      expect(trends.unit).toBe("month");
+      render(<TrendsView trends={trends} weight={{ show: true, available: true, values: [] }} />);
+      expect(screen.getByText("Weight is shown on weekly ranges")).toBeInTheDocument();
+      const distance = screen.getByRole("table", { name: "Monthly distance" });
+      expect(within(distance).queryByRole("columnheader", { name: "Weight" })).toBeNull();
+    });
+  });
 });

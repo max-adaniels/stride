@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { loadCurrentBests, loadLastRun, loadTrendRuns } from "./load";
+import { loadCurrentBests, loadLastRun, loadRunDates, loadTrendRuns } from "./load";
 
 type Result = { data: unknown; error: unknown };
 type Call = [string, unknown[]];
@@ -257,5 +257,31 @@ describe("loadCurrentBests", () => {
     expect(hasCall(calls.best_efforts[0], "eq", "user_id", "u1")).toBe(true);
     expect(hasCall(calls.best_efforts[4], "order", "value_m", { ascending: false })).toBe(true);
     expect(hasCall(calls.best_efforts[0], "order", "value_s", { ascending: true })).toBe(true);
+  });
+});
+
+describe("loadRunDates", () => {
+  it("reads every page of this user's running start times as local dates", async () => {
+    const page = Array.from({ length: 1000 }, (_, i) => ({
+      started_at: "2026-11-02T23:30:00Z",
+      i,
+    }));
+    const { db, calls } = makeDb({
+      activities: [
+        { data: page, error: null },
+        { data: [{ started_at: "2026-11-03T05:00:00Z" }], error: null },
+      ],
+    });
+    const dates = await loadRunDates(db, "u1", "Africa/Johannesburg");
+    expect(dates).toHaveLength(1001);
+    // 23:30 UTC is 01:30 the next day in Johannesburg.
+    expect(dates[0]).toBe("2026-11-03");
+    const log = calls.activities[0];
+    expect(hasCall(log, "select", "started_at")).toBe(true);
+    expect(hasCall(log, "eq", "user_id", "u1")).toBe(true);
+    expect(hasCall(log, "in", "sport", ["running", "trail_running", "treadmill"])).toBe(true);
+    expect(hasCall(log, "order", "started_at", { ascending: true })).toBe(true);
+    expect(hasCall(log, "order", "id", { ascending: true })).toBe(true);
+    expect(hasCall(calls.activities[1], "range", 1000, 1999)).toBe(true);
   });
 });

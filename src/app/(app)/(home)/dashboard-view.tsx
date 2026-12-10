@@ -1,5 +1,6 @@
 import { Footprints } from "lucide-react";
 import Link from "next/link";
+import { StreakFlame } from "@/components/streak-flame";
 import { TrendChart } from "@/components/trend-chart";
 import { Button } from "@/components/ui/button";
 import { VerdictBadge } from "@/components/verdict-badge";
@@ -8,6 +9,7 @@ import { formatDistanceKm, formatDuration, formatPace } from "@/lib/format";
 import type { DashboardNumbers } from "@/lib/trends/dashboard";
 import { bucketLabel, dayLabel, km } from "@/lib/trends/format";
 import type { CurrentBest, LastRun } from "@/lib/trends/load";
+import { flameSize } from "@/lib/trends/streak";
 import { RouteThumb } from "../activities/route-thumb";
 
 export type DashboardData = {
@@ -49,6 +51,11 @@ function restText(days: number | null): string {
   if (days === 0) return "You ran today";
   if (days === 1) return "Last run yesterday";
   return `${days} days since your last run`;
+}
+
+function runsThisWeekText(n: number): string {
+  if (n === 0) return "No runs yet this week";
+  return `${n} ${n === 1 ? "run" : "runs"} this week`;
 }
 
 /** Home page: this week at a glance, the last run, streak and rest, and personal bests. */
@@ -167,11 +174,17 @@ export function DashboardView({ data }: { data: DashboardData }) {
           <h2 id="streak-heading" className="text-xl md:text-[22px]">
             Streak and rest
           </h2>
-          <p className="text-lg font-semibold">
-            {numbers.streakDays > 0
-              ? `${numbers.streakDays} ${numbers.streakDays === 1 ? "day" : "days"} in a row`
-              : "No current streak"}
-          </p>
+          <div className="flex items-end gap-3">
+            <StreakFlame size={flameSize(numbers.streak.runsThisWeek)} />
+            <div>
+              <p className="text-lg font-semibold">
+                {numbers.streak.weeks > 0
+                  ? `${numbers.streak.weeks} ${numbers.streak.weeks === 1 ? "week" : "weeks"} in a row`
+                  : "No current streak"}
+              </p>
+              <p>{runsThisWeekText(numbers.streak.runsThisWeek)}</p>
+            </div>
+          </div>
           <p className="text-muted">{restText(numbers.restDays)}</p>
         </section>
       </div>

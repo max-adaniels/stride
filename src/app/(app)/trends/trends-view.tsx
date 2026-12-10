@@ -100,9 +100,51 @@ function Coaching({ trends }: { trends: Trends }) {
   );
 }
 
+export type TrendsWeight = {
+  /** The owner asked for the overlay (`?weight=1`). */
+  show: boolean;
+  /** There is at least one body entry. */
+  available: boolean;
+  /** Mean weight per bucket, in bucket order; null for weeks without an entry. */
+  values: (number | null)[];
+};
+
+const NO_WEIGHT: TrendsWeight = { show: false, available: false, values: [] };
+
+function WeightToggle({ trends, weight }: { trends: Trends; weight: TrendsWeight }) {
+  const base = `/trends?range=${trends.range.key}`;
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+      {weight.show && trends.unit !== "week" ? (
+        <span className="text-muted">Weight is shown on weekly ranges</span>
+      ) : (
+        <Link
+          href={weight.show ? base : `${base}&weight=1`}
+          className="font-semibold text-primary hover:underline"
+        >
+          {weight.show ? "Hide weight" : "Show weight"}
+        </Link>
+      )}
+      {weight.show && (
+        <Link href="/body" className="font-semibold text-primary hover:underline">
+          Body
+        </Link>
+      )}
+    </p>
+  );
+}
+
 /** Weekly or monthly charts and period coaching for the chosen range. */
-export function TrendsView({ trends }: { trends: Trends }) {
+export function TrendsView({
+  trends,
+  weight = NO_WEIGHT,
+}: {
+  trends: Trends;
+  weight?: TrendsWeight;
+}) {
   const per = trends.unit === "week" ? "week" : "month";
+  const overlay = weight.show && weight.available && trends.unit === "week";
+  const keep = weight.show ? "&weight=1" : "";
   const rows: TrendRow[] = trends.buckets.map((b) => ({
     label: bucketLabel(b.start, trends.unit),
     partial: b.partial,
@@ -113,6 +155,9 @@ export function TrendsView({ trends }: { trends: Trends }) {
     eff: b.efficiency,
     ...Object.fromEntries(b.zoneSeconds.map((s, i) => [`z${i + 1}`, s / 60])),
   }));
+  const distanceRows: TrendRow[] = overlay
+    ? rows.map((r, i) => ({ ...r, weight: weight.values[i] ?? null }))
+    : rows;
   const zones = [1, 2, 3, 4, 5].map((z) => ({
     key: `z${z}`,
     label: `Zone ${z}`,
@@ -130,7 +175,7 @@ export function TrendsView({ trends }: { trends: Trends }) {
               return (
                 <li key={r.key}>
                   <Link
-                    href={`/trends?range=${r.key}`}
+                    href={`/trends?range=${r.key}${keep}`}
                     aria-current={current ? "page" : undefined}
                     className={`block rounded-md px-3 py-1.5 text-sm font-semibold ${
                       current ? "bg-primary text-on-primary" : "text-muted hover:text-ink"
@@ -156,13 +201,21 @@ export function TrendsView({ trends }: { trends: Trends }) {
         <>
           <Coaching trends={trends} />
           <div className="grid gap-4 lg:grid-cols-2">
-            <TrendChart
-              title={trends.unit === "week" ? "Weekly distance" : "Monthly distance"}
-              rows={rows}
-              series={[{ key: "km", label: "Distance", colour: "var(--primary)" }]}
-              kind="bar"
-              format="km"
-            />
+            <div className="space-y-2">
+              <TrendChart
+                title={trends.unit === "week" ? "Weekly distance" : "Monthly distance"}
+                rows={distanceRows}
+                series={[{ key: "km", label: "Distance", colour: "var(--primary)" }]}
+                kind="bar"
+                format="km"
+                overlay={
+                  overlay
+                    ? { key: "weight", label: "Weight", colour: "var(--muted)", format: "kg" }
+                    : undefined
+                }
+              />
+              {weight.available && <WeightToggle trends={trends} weight={weight} />}
+            </div>
             <TrendChart
               title={`Runs per ${per}`}
               rows={rows}
