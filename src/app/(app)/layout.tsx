@@ -1,3 +1,5 @@
+import { OfflineBanner } from "@/components/offline/offline-banner";
+import { SaveVisitedPages } from "@/components/offline/save-visited-pages";
 import { SkipLink } from "@/components/shell/skip-link";
 import { Sidebar } from "@/components/shell/sidebar";
 import { TabBar } from "@/components/shell/tab-bar";
@@ -6,6 +8,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SkipLink />
+      <OfflineBanner />
+      <SaveVisitedPages />
       <Sidebar />
       <div className="sm:pl-[72px] lg:pl-60">
         <main

@@ -16,6 +16,8 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 7a    | Body log and weekly streak   | Done; checked live 2026-12-10                                    |
 | 7b    | Delete and export            | Done; export checked live 2026-12-10                             |
 | 7c    | Privacy zones                | Done; hiding checked live 2026-12-10                             |
+| 7d    | AI summary                   | Skipped by the owner 2026-12-12 (needs a paid API key)           |
+| 8a    | Installable app and offline  | Built 2026-12-12; not yet checked on the phone                   |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -185,6 +187,7 @@ What exists now:
 - **Trends (`/trends`):** ranges 4 weeks, 12 weeks, 1 year and all (plain links, `?range=`); "Coaching for this range" with "What to change", "What's working", "Worth knowing" and "Not assessed"; charts for distance, runs, pace, heart rate, time in zones and efficiency, by week, or by month when "all" spans more than 53 weeks. Each chart has a hidden table for screen readers.
 - **Ranges:** each is that many complete weeks plus the current one; charts start at the first run's week if that is later.
 - **Tests:** 868 unit and component tests (axe on both pages, and a check that the server views pass the client chart no function props), 34 end-to-end tests; lint, typecheck, Prettier and build clean.
+- **Deferred minors (from the code review):** saved built files grow across deploys until the next sign-in page visit; the first page loaded after install is kept without its scripts until the next full load; no timeout on a very slow connection before falling back to the saved copy; in-app moves that only change the query (Trends ranges) are not kept.
 
 Review outcome (fixed, each with a failing test first): the views passed formatting functions to the client chart, which Next refuses at render time (now named formats); "4 weeks" could never reach 4 complete weeks; rest days ignored a last run older than 8 weeks; charts were padded before the first run; no Import prompt on the default range with no runs; T1 missed the gap since the last run and compared a rounded average; paging had no tie-breaker; the last run's top finding showed its kind by colour only; T3 said "running time" for whole-session time; no Dashboard loading skeleton.
 
@@ -237,6 +240,32 @@ What exists now:
 - Chart data no longer carries coordinates.
 - **Tests:** 1059 unit and component tests, 34 end-to-end tests; lint, typecheck, Prettier and build clean.
 
-## Next: Phase 7d
+## Phase 7d: AI summary (skipped)
 
-AI summary (F13): a short plain-language summary of each run.
+The owner chose on 2026-12-12 to skip the AI summary (F13). It is the only feature that would need a paid service (an Anthropic API key with prepaid credit). The `ai_summary_enabled` column and the `ai_summaries` table stay unused.
+
+## Phase 8a: installable app and offline reading (built 2026-12-12)
+
+Design: `docs/superpowers/specs/2026-12-12-phase-8a-installable-app-design.md`. The owner handed every decision to the builder. Phase 8 is split into 8a (installable app and offline), 8b (security headers, backup note, README, launch checklist) and 8c (journey tests with a test sign-in, Lighthouse and accessibility passes). The backup will be a monthly "Export my data" download by hand; there is no automatic backup, because the repository is public.
+
+What exists now:
+
+- **Install:**
+  - A web app manifest (`/manifest.webmanifest`): name Stride, standalone, opens on the Dashboard, teal theme.
+  - Icons drawn at build time: tab icon, iPhone icon, 192 and 512 icons and a maskable 512 icon, showing an off-white route on teal.
+  - iPhone home-screen settings and light and dark theme colours.
+  - The manifest, `/sw.js` and the icons can be fetched signed out. They hold nothing personal.
+- **Offline (`public/sw.js`):**
+  - Pages come from the network first. A good copy is kept, and is served only when the network fails.
+  - A page never opened shows "You're offline and this page hasn't been saved yet." with a link to the Dashboard.
+  - Built files are kept once.
+  - Sign-in, import, the API, saves, server component requests, map tiles and the database always go to the network.
+  - The worker registers only in production builds.
+- **In-app links:** moving between pages by tapping links is not a full load, so the page tells the worker where it went and the worker keeps that page too. A page opened with "Show full route" is never kept.
+- **Banner:** "Offline, showing saved data" across the top of every signed-in page while there is no connection. On Wi-Fi with no internet the phone still says it is online, so with the worker active one small request on load checks that the server can be reached.
+- **Privacy:** the login page deletes every saved page. Every way out of the app ends there: sign out, Delete everything, an expired session.
+- **Tests:** 1105 unit and component tests (the real service worker in a fake worker scope, the banner with axe), 50 end-to-end tests (install files public and correct; in a real browser the worker takes over and answers offline); lint, typecheck, Prettier and build clean.
+
+## Next: Phase 8b
+
+Security headers, backup note, README and launch checklist.
