@@ -33,7 +33,7 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 - **Files are read in the browser.** A Web Worker unzips, parses and hashes each file, then sends one run at a time to the server. That keeps uploads small and the server light.
 - **Coaching is rules first.** The analysis engine in `src/lib/analysis/` is a set of plain, tested rules with thresholds I can read and change in one config file, rather than a black box.
 - **My data stays mine.** Sign-in is an emailed magic link locked to one address, and row-level security in the database stops anyone else reading or writing my rows. Real watch files never go into this repository; the tests use a synthetic file.
-- **Locked-down pages.** Every page sends a Content-Security-Policy with a fresh nonce, allowing only Stride's own scripts and letting the browser talk only to Stride, the database and the map tiles. It runs in report-only mode until I have checked every page live, then it is enforced. Framing, sniffing and unused browser features are already switched off.
+- **Locked-down pages.** Every page sends a Content-Security-Policy with a fresh nonce, allowing only Stride's own scripts and letting the browser talk only to Stride, the database and the map tiles. Framing, sniffing and unused browser features are already switched off.
 - **Offline reading** is a small hand-written service worker in `public/sw.js`: pages come from the network first, and a saved copy is used only when the network fails. Signing out deletes every saved page.
 - **Built in phases**, each planned, test-driven and reviewed before merging. The plans and design notes are in `docs/`, and `docs/completion.md` records what was built and checked in each phase.
 

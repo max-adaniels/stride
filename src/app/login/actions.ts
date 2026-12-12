@@ -1,7 +1,7 @@
 "use server";
 
 import { headers } from "next/headers";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { isOwnerEmail } from "@/lib/auth/owner";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const POLICY = "content-security-policy-report-only";
+const POLICY = "content-security-policy";
 
 test("the sign-in page carries every security header", async ({ request }) => {
   const res = await request.get("/login");

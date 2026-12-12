@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { estimateMaxHr } from "./hr-zones";
 
 /** Form values arrive as strings: blank means "not set". */

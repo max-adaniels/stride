@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/middleware", () => ({
 
 import { middleware } from "./middleware";
 
-const HEADER = "content-security-policy-report-only";
+const HEADER = "content-security-policy";
 const nonceOf = (policy: string | null) => /'nonce-([^']+)'/.exec(policy ?? "")?.[1];
 
 beforeEach(() => {

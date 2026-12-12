@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /** A blank field is missing, not zero. */
 const num = (message: string, check: (n: number) => boolean) =>

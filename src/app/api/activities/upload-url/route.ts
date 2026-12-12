@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { requireOwner } from "@/lib/auth/require-owner";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { getProfileTimezone } from "@/lib/activities/list";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/trends/weeks";

@@ -18,7 +18,7 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 7c    | Privacy zones                | Done; hiding checked live 2026-12-10                             |
 | 7d    | AI summary                   | Skipped by the owner 2026-12-12 (needs a paid API key)           |
 | 8a    | Installable app and offline  | Done; checked on the phone 2026-12-12                            |
-| 8b    | Headers, backup, README      | Built 2026-12-12; policy report-only until a live check          |
+| 8b    | Headers, backup, README      | Done; policy checked live and enforced 2026-12-12                |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -281,6 +281,15 @@ Design: `docs/superpowers/specs/2026-12-12-phase-8b-headers-backup-readme-design
 - **Backup:** Supabase's free plan keeps no restorable backups, so the routine is a monthly "Export my data", kept off the laptop. Restore means importing the export's original files. Both are written up in the README. The restore is tried once when Phase 8c adds a local test sign-in.
 - **README** brought up to date (Dashboard and trends, body log and streak, privacy zones, your data, install and offline, security, backup, MapTiler key). The launch checklist is updated and the AI summary line removed.
 - **Tests:** unit tests for the policy, the middleware and the header list; end-to-end tests check every header on the sign-in page and on redirects, that the policy's nonce matches every script, and that there are no policy reports or script errors in light or dark. 1115 unit and component tests, 58 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+**Live check and enforcement (2026-12-12, after PR #17):** every signed-in page was opened on the live site with the policy in report-only mode: Dashboard, Activities, a run page (map and charts, normal and revealed), Edit, Body, Compare, Import, Trends and Settings.
+
+- The only report came from Settings: zod 4 tests `new Function("")` when a schema is built, to pick a faster validator. The test is caught, so nothing broke.
+- It is now turned off (`jitless`) in `src/lib/zod.ts`, which every module imports zod through. A test checks that nothing imports `zod` directly.
+- The policy is then enforced (`CSP_HEADER = "Content-Security-Policy"`).
+- Not reachable in the check: the import worker (it starts only when a file is imported) and the export download. Both use only Stride and the database, which the policy allows.
+- The browser pane used for the check refuses to register service workers ("unknown error when fetching the script"). The same build registers it in the end-to-end tests' Chromium, and on the owner's phone.
+- One React hydration error (#418) appeared on the pane's very first Dashboard load and did not come back on later loads. Watch for it.
 
 ## Next: Phase 8c
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, makeNonce } from "./csp";
+import { CSP_HEADER, contentSecurityPolicy, makeNonce } from "./csp";
 
 const SUPABASE = "https://abc.supabase.co";
 
@@ -77,6 +77,12 @@ describe("contentSecurityPolicy", () => {
       "https://api.maptiler.com",
       "https://tile.openstreetmap.org",
     ]);
+  });
+});
+
+describe("CSP_HEADER", () => {
+  it("enforces the policy (checked live with no reports on 2026-12-12)", () => {
+    expect(CSP_HEADER).toBe("Content-Security-Policy");
   });
 });
 
