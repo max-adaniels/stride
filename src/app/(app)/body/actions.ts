@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ZodError } from "zod";
+import type { ZodError } from "@/lib/zod";
 import { getProfileTimezone } from "@/lib/activities/list";
 import { RUNNING_SPORTS } from "@/lib/analysis/config";
 import { bodyDetailsSchema, DUPLICATE_DATE_MESSAGE, measurementSchema } from "@/lib/body/schema";

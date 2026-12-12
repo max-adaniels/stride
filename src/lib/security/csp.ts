@@ -2,10 +2,11 @@
 const MAP_HOSTS = ["https://api.maptiler.com", "https://tile.openstreetmap.org"];
 
 /**
- * Sent as report-only until the live site shows no violations; then switch to
- * "Content-Security-Policy" to enforce it.
+ * Enforced. It ran report-only first; every signed-in page was checked live on 2026-12-12 and the
+ * only report (zod's new Function test) is turned off in src/lib/zod.ts. To debug a suspected
+ * violation without breaking the page, switch back to "Content-Security-Policy-Report-Only".
  */
-export const CSP_HEADER = "Content-Security-Policy-Report-Only";
+export const CSP_HEADER = "Content-Security-Policy";
 
 /** A fresh random nonce for one response. */
 export function makeNonce(): string {

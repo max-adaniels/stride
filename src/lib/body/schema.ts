@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { localDate } from "@/lib/trends/weeks";
 
 /** A form string as a number: blank is null, anything unreadable is NaN (and fails the range). */

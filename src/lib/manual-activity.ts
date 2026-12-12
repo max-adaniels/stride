@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { defaultActivityName } from "./activity/names";
 
 /** Seconds from "h:mm:ss", "mm:ss" or plain seconds; null when unreadable or not above zero. */

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { deriveActivity } from "@/lib/activity/derive";
 import { normalisedActivitySchema } from "@/lib/activity/types";
 import { defaultActivityName } from "@/lib/activity/names";
