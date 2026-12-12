@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { RegisterServiceWorker } from "@/components/offline/register-service-worker";
 import { ThemeProvider } from "@/components/theme-provider";
 import "./globals.css";
 
@@ -21,9 +22,19 @@ const manrope = localFont({
 export const metadata: Metadata = {
   title: { default: "Stride", template: "%s · Stride" },
   description: "A private running log with honest coaching feedback.",
+  // Installed on an iPhone home screen: opens without Safari's bars, named Stride.
+  appleWebApp: { capable: true, title: "Stride", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f4ef" },
+    { media: "(prefers-color-scheme: dark)", color: "#101418" },
+  ],
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -32,6 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           {children}
         </ThemeProvider>
+        <RegisterServiceWorker />
       </body>
     </html>
   );

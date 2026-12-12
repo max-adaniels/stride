@@ -12,6 +12,16 @@ describe("decideAccess", () => {
       }
     }
   });
+  it("lets anyone fetch the app's install files, which hold nothing personal", () => {
+    for (const pathname of ["/manifest.webmanifest", "/sw.js", "/icon", "/apple-icon"]) {
+      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("allow");
+    }
+  });
+  it("keeps look-alike paths private", () => {
+    for (const pathname of ["/sw.js/x", "/manifest.webmanifest/", "/icons", "/iconic"]) {
+      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("to-login");
+    }
+  });
   it("sends signed-out visitors to login", () => {
     for (const pathname of appPaths) {
       expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("to-login");
