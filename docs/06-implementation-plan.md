@@ -116,13 +116,15 @@ How to use the prompts: give the coding agent the files named in each prompt (al
 
 ## Launch checklist
 
-- [ ] Supabase public sign-ups disabled; only `OWNER_EMAIL` can sign in
-- [ ] Row-level security test passing in CI
-- [ ] Environment variables set in Vercel (none secret in `NEXT_PUBLIC_`)
+- [x] Supabase public sign-ups disabled; only `OWNER_EMAIL` can sign in (2026-11-07)
+- [x] Row-level security test passing in CI (`db` job)
+- [x] Environment variables set in Vercel (none secret in `NEXT_PUBLIC_`)
 - [ ] MapTiler key restricted to the production domain
 - [ ] Security headers present (checked with an online scanner)
-- [ ] Backup job runs and a restore has been tried once
+- [ ] Content-Security-Policy switched from report-only to enforced after a clean live check of every page
+- [x] Backup routine written: monthly "Export my data", kept off the laptop (README, Phase 8b). Supabase's free plan keeps no restorable backups, so there is no backup job.
+- [ ] A restore has been tried once (import the export's original files into a non-production database)
 - [ ] Real history imported; spot-check five runs against Garmin Connect
-- [ ] Privacy zone set for home
-- [ ] App installed on phone; offline banner tested
-- [ ] AI summary toggled on, payload inspected once
+- [x] Privacy zone set for home (2026-12-12)
+- [x] App installed on phone; offline banner tested (2026-12-12)
+- AI summary: not built (Phase 7d skipped 2026-12-12)
