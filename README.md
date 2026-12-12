@@ -21,6 +21,11 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 - **Coaching:** a verdict (Strong, Solid, Needs attention or Not enough data) with findings sorted into what to improve, what went well and what is worth knowing. Every finding shows the numbers it is based on.
 - **Comparison:** each run against my most recent and best similar runs, the average of my last five, my times on the same route, and new personal bests (1 km, 1 mile, 5 km, 10 km, longest).
 - **Compare any two runs** side by side, with a pace-per-km chart of both.
+- **Dashboard and trends:** this week against last week, the last eight weeks, my latest run, personal bests, and charts of pace, heart rate, distance and weight over time with plain notes on what changed.
+- **Body log and weekly streak:** weight, body fat and resting heart rate, plus a streak of weeks with at least one run and a flame that grows with the week's running.
+- **Privacy zones:** up to ten circles (around home, say). Any part of a route inside one is cut out on the server before a map or route picture reaches the browser.
+- **My data:** export everything as one zip (tables, streams and the original watch files), delete a run, or delete everything.
+- **Installs on my phone** from the browser, with its own icon. Pages I have already opened still load with no signal, under an "Offline, showing saved data" bar.
 
 ## How it works
 
@@ -28,6 +33,8 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 - **Files are read in the browser.** A Web Worker unzips, parses and hashes each file, then sends one run at a time to the server. That keeps uploads small and the server light.
 - **Coaching is rules first.** The analysis engine in `src/lib/analysis/` is a set of plain, tested rules with thresholds I can read and change in one config file, rather than a black box.
 - **My data stays mine.** Sign-in is an emailed magic link locked to one address, and row-level security in the database stops anyone else reading or writing my rows. Real watch files never go into this repository; the tests use a synthetic file.
+- **Locked-down pages.** Every page sends a Content-Security-Policy with a fresh nonce, allowing only Stride's own scripts and letting the browser talk only to Stride, the database and the map tiles. It runs in report-only mode until I have checked every page live, then it is enforced. Framing, sniffing and unused browser features are already switched off.
+- **Offline reading** is a small hand-written service worker in `public/sw.js`: pages come from the network first, and a saved copy is used only when the network fails. Signing out deletes every saved page.
 - **Built in phases**, each planned, test-driven and reviewed before merging. The plans and design notes are in `docs/`, and `docs/completion.md` records what was built and checked in each phase.
 
 ## Running it yourself
@@ -45,6 +52,7 @@ Environment variables (Vercel project settings, and `.env.local` locally):
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase, Project Settings, API Keys (legacy `anon`)                                          |
 | `SUPABASE_SERVICE_ROLE_KEY`     | Supabase, API Keys, legacy `service_role`. Server only; never paste it into chat or commit it |
 | `OWNER_EMAIL`                   | The email you sign in with                                                                    |
+| `NEXT_PUBLIC_MAPTILER_KEY`      | MapTiler, API Keys. Restrict it to your site's address; without it maps use OpenStreetMap     |
 
 Supabase setup, once:
 
@@ -57,6 +65,15 @@ A magic link must be opened in the same browser you asked for it in; opened else
 
 Check a watch file without importing it: `npx tsx scripts/inspect-fit.ts path/to/file.fit`, or see its coaching findings with `npx tsx scripts/analyse-fit.ts path/to/file.fit`. Both write nothing.
 
+## Backing up my data
+
+Supabase's free plan keeps no backups I can download or restore, so the backup is mine to make:
+
+1. Once a month, and before any risky change, open Settings, Your data, and choose **Export my data**.
+2. Keep the zip somewhere other than this laptop as well (a cloud drive or a USB stick).
+
+To restore, import the original watch files from the zip's `originals` folder on the Import page: every run, its analysis and its comparisons are rebuilt from them. Manual runs, the body log and settings are in the zip's CSV and JSON files to re-enter.
+
 ## Still to come
 
-Dashboard and trends, an optional AI-written summary, privacy zones that hide the start and end of routes near home, and an installable phone app. Automatic Garmin sync and a race goal mode are ideas for later.
+Journey tests with a test sign-in and a last round of speed and accessibility checks. Automatic Garmin sync and a race goal mode are ideas for later. I decided against the AI-written summary: it is the only part that would need a paid service.

@@ -17,7 +17,8 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 7b    | Delete and export            | Done; export checked live 2026-12-10                             |
 | 7c    | Privacy zones                | Done; hiding checked live 2026-12-10                             |
 | 7d    | AI summary                   | Skipped by the owner 2026-12-12 (needs a paid API key)           |
-| 8a    | Installable app and offline  | Built 2026-12-12; not yet checked on the phone                   |
+| 8a    | Installable app and offline  | Done; checked on the phone 2026-12-12                            |
+| 8b    | Headers, backup, README      | Built 2026-12-12; policy report-only until a live check          |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -266,6 +267,21 @@ What exists now:
 - **Privacy:** the login page deletes every saved page. Every way out of the app ends there: sign out, Delete everything, an expired session.
 - **Tests:** 1105 unit and component tests (the real service worker in a fake worker scope, the banner with axe), 50 end-to-end tests (install files public and correct; in a real browser the worker takes over and answers offline); lint, typecheck, Prettier and build clean.
 
-## Next: Phase 8b
+## Phase 8b: security headers, backup and README (built 2026-12-12)
 
-Security headers, backup note, README and launch checklist.
+Design: `docs/superpowers/specs/2026-12-12-phase-8b-headers-backup-readme-design.md`. The owner handed every decision to the builder.
+
+- **Content-Security-Policy** (`src/lib/security/csp.ts`, set in `src/middleware.ts`):
+  - A fresh nonce per page with `'strict-dynamic'`; Next.js and the theme script carry the nonce.
+  - The browser may talk only to Stride, the database (https and wss) and the map tiles.
+  - No framing, no plugins, `base-uri` and `form-action` limited to Stride.
+  - Sent as **report-only** first: the signed-in pages (maps, charts, import worker) can't be reached by the end-to-end tests yet. After a live check of every page with no console reports, change `CSP_HEADER` to `Content-Security-Policy` to enforce it.
+  - No `upgrade-insecure-requests`: Vercel's HSTS already forces HTTPS.
+- **Fixed headers** (`next.config.ts`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin`, `X-Frame-Options: DENY`, a `Permissions-Policy` turning off camera, microphone, location and payment, and `Cross-Origin-Opener-Policy: same-origin`. HSTS comes from Vercel.
+- **Backup:** Supabase's free plan keeps no restorable backups, so the routine is a monthly "Export my data", kept off the laptop. Restore means importing the export's original files. Both are written up in the README. The restore is tried once when Phase 8c adds a local test sign-in.
+- **README** brought up to date (Dashboard and trends, body log and streak, privacy zones, your data, install and offline, security, backup, MapTiler key). The launch checklist is updated and the AI summary line removed.
+- **Tests:** unit tests for the policy, the middleware and the header list; end-to-end tests check every header on the sign-in page and on redirects, that the policy's nonce matches every script, and that there are no policy reports or script errors in light or dark. 1115 unit and component tests, 58 end-to-end tests; lint, typecheck, Prettier and build clean.
+
+## Next: Phase 8c
+
+Journey tests with a test sign-in against the local database, the restore tried once, Lighthouse and accessibility passes, and a review of empty and error states.
