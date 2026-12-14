@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
-    "audit": "npm audit --audit-level=high"
+    "audit": "npm audit --audit-level=high",
+    "test:journeys": "playwright test -c playwright.journeys.config.ts"
   },
   "dependencies": {
     "@garmin/fitsdk": "^21.223.0",

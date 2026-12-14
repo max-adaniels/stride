@@ -9,7 +9,8 @@ export function SplitSelectButton({ km, label }: { km: number; label: string }) 
   return (
     <button
       type="button"
-      aria-label={`Show km ${km} on map`}
+      // The spoken name must contain the visible text: a short last split shows its distance.
+      aria-label={label === String(km) ? `Show km ${km} on map` : `Show final ${label} km on map`}
       aria-pressed={pressed}
       onClick={() => setSelectedKm(pressed ? null : km)}
       className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border px-3 font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary ${

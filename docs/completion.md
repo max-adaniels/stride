@@ -19,6 +19,7 @@ Last updated 2026-12-08. This file records what has been built and verified so f
 | 7d    | AI summary                   | Skipped by the owner 2026-12-12 (needs a paid API key)           |
 | 8a    | Installable app and offline  | Done; checked on the phone 2026-12-12                            |
 | 8b    | Headers, backup, README      | Done; policy checked live and enforced 2026-12-12                |
+| 8c    | Journeys, a11y, Lighthouse   | Done 2026-12-12; phone performance below 90 (see 8c)             |
 
 Live site: https://stride-vert-psi.vercel.app/
 Repository: https://github.com/max-adaniels/stride
@@ -291,6 +292,21 @@ Design: `docs/superpowers/specs/2026-12-12-phase-8b-headers-backup-readme-design
 - The browser pane used for the check refuses to register service workers ("unknown error when fetching the script"). The same build registers it in the end-to-end tests' Chromium, and on the owner's phone.
 - One React hydration error (#418) appeared on the pane's very first Dashboard load and did not come back on later loads. Watch for it.
 
-## Next: Phase 8c
+## Phase 8c: journeys, accessibility and Lighthouse (built 2026-12-12)
 
-Journey tests with a test sign-in against the local database, the restore tried once, Lighthouse and accessibility passes, and a review of empty and error states.
+- **Journeys:** `journeys/journeys.spec.ts` with its own config, `playwright.journeys.config.ts`. It runs against the local Supabase only; the config refuses any other address. It signs in a made-up owner with a real emailed link, read from the local mailbox. It covers J1 (sign in and set heart rates), J2/J3 (import a watch file; the USB folder picker cannot be automated, so J2 uses the same file through "Choose files"), J5, J4, J6, J7 (a privacy zone hides the start of the route, then "Show full route") and J8 (log weight).
+- **Restore tried once:** export, Delete everything (which signs out), sign back in, import the export's original file, and get the run back.
+- **Accessibility:** axe on 11 signed-in pages: Dashboard, Activities, a run, run edit, Add a run, Import, Trends, Body, Compare, Settings and an unknown address. It found two problems, both fixed. The "Fastest" and "Slowest" split badges failed contrast, so their text is now ink. The short last split's map button said "Show km 6" while showing "0.38", so it now says "Show final 0.38 km on map".
+- **CI:** the journeys run in the `db` job, after the database tests, on the same local database.
+- **Local config:** the auth redirect list allows `http://localhost:3000/auth/callback`. The local email limit is raised from 2 to 100 an hour. Both apply only to `supabase start`.
+- **Empty and error states:** the first sign-in shows the "Welcome to Stride" empty state; a missing run has its own screen; the app's error screen offers a retry. A mistyped address showed Next's bare 404 with no way back. It now has a Stride page with a link to the Dashboard (`src/app/not-found.tsx`).
+- **Lighthouse** (local production build, local database, this PC with Docker running):
+
+  | Page      | Device  | Performance | Accessibility | Best practices |
+  | --------- | ------- | ----------- | ------------- | -------------- |
+  | Dashboard | Phone   | 61          | 100           | 100            |
+  | Dashboard | Desktop | 91          | 100           | 100            |
+  | Run       | Phone   | 49          | 100           | 100            |
+  | Run       | Desktop | 67          | 100           | 100            |
+
+  The run page's cost is MapLibre (a 1.1 MB map library). It already loads after the page shows, but parsing it still blocks a simulated slow phone for about 5 s. On the Dashboard the cost is React itself. Performance stays below the 90 target. Loading the map only when the owner taps it would raise the run page's score, but would change how the page works.

@@ -82,7 +82,7 @@ describe("SplitsTable", () => {
         <Probe />
       </HoverProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show km 6 on map" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show final 0.38 km on map" }));
     expect(screen.getByTestId("km")).toHaveTextContent("6");
   });
 

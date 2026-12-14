@@ -43,6 +43,7 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 2. Copy `.env.example` to `.env.local` and fill it in (see below).
 3. `npm run dev`, then open http://localhost:3000
 4. Checks: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, `npm run test:e2e`
+5. Signed-in journeys (needs Docker): `npx supabase start`, then `npm run test:journeys`. They sign in a made-up owner on the local database only, never the live one.
 
 Environment variables (Vercel project settings, and `.env.local` locally):
 

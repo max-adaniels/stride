@@ -51,12 +51,12 @@ export function SplitsTable({ splits, mapKms }: { splits: SplitRow[]; mapKms?: n
               <SplitSelectButton km={s.split_index} label={label(s)} />
             )}
             {s.split_index === fastest && (
-              <span className="ml-2 rounded-full bg-strength/15 px-2 py-0.5 text-xs font-semibold text-strength">
+              <span className="ml-2 rounded-full bg-strength/15 px-2 py-0.5 text-xs font-semibold text-ink">
                 Fastest
               </span>
             )}
             {s.split_index === slowest && (
-              <span className="ml-2 rounded-full bg-watch/15 px-2 py-0.5 text-xs font-semibold text-watch">
+              <span className="ml-2 rounded-full bg-watch/15 px-2 py-0.5 text-xs font-semibold text-ink">
                 Slowest
               </span>
             )}
