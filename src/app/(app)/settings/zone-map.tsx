@@ -2,7 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useTheme } from "next-themes";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PrivacyZone } from "@/lib/map/privacy";
 import { mapStyle } from "@/lib/map/style";
 
@@ -55,9 +55,13 @@ export function ZoneMap({
   const mapRef = useRef<any>(null);
   const readyRef = useRef(false);
   const onPickRef = useRef(onPick);
-  onPickRef.current = onPick;
   const dataRef = useRef(circles(zones, draft));
-  dataRef.current = circles(zones, draft);
+  // Map event handlers read the latest values through refs; update them after each render,
+  // before the effects below run.
+  useLayoutEffect(() => {
+    onPickRef.current = onPick;
+    dataRef.current = circles(zones, draft);
+  });
   const { resolvedTheme } = useTheme();
   const dark = resolvedTheme === "dark";
 

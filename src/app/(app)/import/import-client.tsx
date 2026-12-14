@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import type { ProfileHints } from "@/lib/activity/types";
 import type { FileResult, ImportMethod } from "@/lib/import/run-import";
@@ -20,6 +20,16 @@ import {
 import { applyWatchProfile } from "./actions";
 import { useImport, type WorkerLike } from "./use-import";
 import { WatchCard } from "./watch-card";
+
+function subscribeOnline(onChange: () => void) {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+const noSubscribe = () => () => {};
 
 type Tab = "watch" | "connect" | "files";
 const TABS: { id: Tab; label: string }[] = [
@@ -59,8 +69,13 @@ function mergeHints(results: FileResult[]): ProfileHints | null {
 export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike }) {
   const { state, start, cancel } = useImport(createWorker);
   const [tab, setTab] = useState<Tab>("watch");
-  const [online, setOnline] = useState(true);
-  const [canPick, setCanPick] = useState(false);
+  // Assumed online with no folder picker on the server, so the first client render matches.
+  const online = useSyncExternalStore(
+    subscribeOnline,
+    () => navigator.onLine,
+    () => true,
+  );
+  const canPick = useSyncExternalStore(noSubscribe, supportsDirectoryPicker, () => false);
   const [saved, setSaved] = useState<DirHandle | null>(null);
   const [notice, setNotice] = useState("");
   const [dismissed, setDismissed] = useState(false);
@@ -69,17 +84,7 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
   const marked = useRef(false);
 
   useEffect(() => {
-    setOnline(navigator.onLine);
-    setCanPick(supportsDirectoryPicker());
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
     loadHandle().then(setSaved);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
   }, []);
 
   // Remember imported and duplicate watch-folder files so the next visit only reads new ones.

@@ -38,10 +38,18 @@ export function MeasurementForm({
   const label = editing ? "Edit measurement" : "Add measurement";
   const idFor = (name: string) => `${editing ? `edit-${entry.id}` : "add"}-${name}`;
 
+  // After a new save, the add form starts fresh but keeps its date (adjusted during render).
+  const [seenSave, setSeenSave] = useState(state.savedAt);
+  if (state.savedAt !== seenSave) {
+    setSeenSave(state.savedAt);
+    if (state.status === "saved" && !editing) {
+      setValues({ ...initial, measured_on: values.measured_on });
+    }
+  }
+
+  // The edit form closes after a save; that changes the parent, so it runs after render.
   useEffect(() => {
-    if (state.status !== "saved") return;
-    if (editing) onDone?.();
-    else setValues({ ...initial, measured_on: values.measured_on });
+    if (state.status === "saved" && editing) onDone?.();
     // Only react to a new save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.savedAt]);

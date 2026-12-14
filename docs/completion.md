@@ -310,3 +310,13 @@ Design: `docs/superpowers/specs/2026-12-12-phase-8b-headers-backup-readme-design
   | Run       | Desktop | 67          | 100           | 100            |
 
   The run page's cost is MapLibre (a 1.1 MB map library). It already loads after the page shows, but parsing it still blocks a simulated slow phone for about 5 s. On the Dashboard the cost is React itself. Performance stays below the 90 target. Loading the map only when the owner taps it would raise the run page's score, but would change how the page works.
+
+## After launch: dependency updates and lint (2026-12-14)
+
+- **Dependabot:** the minor and patch groups merged. eslint-config-next moved to 16, which ships its own flat config (`eslint.config.mjs` no longer uses `FlatCompat`). eslint 10 was turned down: Next's react, jsx-a11y and import lint plugins do not support it yet, so Dependabot now skips eslint majors.
+- **New React hook rules:** eslint-config-next 16 added `react-hooks/refs` and `react-hooks/set-state-in-effect`. They flagged nine places, all now fixed and the rules are errors:
+  - Both maps update their callback refs in a layout effect instead of during render.
+  - The new-run, measurement and privacy-zone forms reset or refill their inputs during render when a new server result arrives, instead of in an effect. The edit-measurement form still closes from an effect, because closing changes the parent.
+  - The resting heart rate card reads its "Not now" choice, and Import reads the online state and folder-picker support, through `useSyncExternalStore`.
+  - New tests: the add-measurement form clears after a save but keeps its date, the edit form closes after a save, Import blocks while offline and unblocks when back online, and a newer resting heart rate reading still shows after "Not now" on an older one.
+- **Headers:** securityheaders.com gives the live site an A+. `X-Powered-By: Next.js` is no longer sent.

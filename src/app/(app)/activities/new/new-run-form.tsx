@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { parseDuration } from "@/lib/manual-activity";
 import { saveManualRun, type FormState } from "./actions";
@@ -51,13 +51,16 @@ export function NewRunForm({ today }: { today: string }) {
   const [distance, setDistance] = useState("");
   const [duration, setDuration] = useState("");
 
-  // Keep what was typed when the server sends an error back.
-  useEffect(() => {
+  // Keep what was typed when the server sends an error back (adjusted during render, so the
+  // inputs never show a stale value for a frame).
+  const [seenState, setSeenState] = useState(state);
+  if (state !== seenState) {
+    setSeenState(state);
     if (state.values) {
       setDistance(state.values.distanceKm ?? "");
       setDuration(state.values.duration ?? "");
     }
-  }, [state]);
+  }
 
   const pace = formatPace(distance, duration);
 

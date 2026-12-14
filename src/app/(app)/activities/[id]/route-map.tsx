@@ -3,7 +3,7 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { MapPinOff } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createArrowImage } from "@/lib/map/arrow-image";
 import type { ColourMode } from "@/lib/map/colour-route";
 import type { RouteMapData } from "@/lib/map/route-data";
@@ -93,11 +93,15 @@ export function RouteMap({
   const dark = resolvedTheme === "dark";
   const { hoverDistM, setHoverDistM, selectedKm, setSelectedKm } = useHover();
   const setHoverRef = useRef(setHoverDistM);
-  setHoverRef.current = setHoverDistM;
   // A kilometre with no map data is ignored, so the map and the chip never show it.
   const activeKm = selectedKm != null && data?.kmBounds[selectedKm] ? selectedKm : null;
   const activeKmRef = useRef(activeKm);
-  activeKmRef.current = activeKm;
+  // Map event handlers read the latest values through refs; update them after each render,
+  // before the effects below run.
+  useLayoutEffect(() => {
+    setHoverRef.current = setHoverDistM;
+    activeKmRef.current = activeKm;
+  });
 
   useEffect(() => {
     if (!data || !container.current) return;
