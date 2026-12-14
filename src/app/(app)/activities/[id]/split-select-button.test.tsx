@@ -40,8 +40,11 @@ describe("SplitSelectButton", () => {
     fireEvent.click(b);
   });
 
-  it("names the button by its km, not its visible label", () => {
+  it("names the short last split by its visible distance", () => {
     render(<SplitSelectButton km={6} label="0.38" />);
-    expect(screen.getByRole("button", { name: "Show km 6 on map" })).toHaveTextContent("0.38");
+    // The spoken name includes the visible text (WCAG 2.5.3, label in name).
+    expect(screen.getByRole("button", { name: "Show final 0.38 km on map" })).toHaveTextContent(
+      "0.38",
+    );
   });
 });
