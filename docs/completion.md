@@ -320,3 +320,7 @@ Design: `docs/superpowers/specs/2026-12-12-phase-8b-headers-backup-readme-design
   - The resting heart rate card reads its "Not now" choice, and Import reads the online state and folder-picker support, through `useSyncExternalStore`.
   - New tests: the add-measurement form clears after a save but keeps its date, the edit form closes after a save, Import blocks while offline and unblocks when back online, and a newer resting heart rate reading still shows after "Not now" on an older one.
 - **Headers:** securityheaders.com gives the live site an A+. `X-Powered-By: Next.js` is no longer sent.
+
+## Launch checklist complete (2026-12-14)
+
+Every item in the launch checklist (`docs/06-implementation-plan.md`) is ticked. The owner restricted the MapTiler key to the production domain, spot-checked five runs against Garmin Connect, and made the first monthly export. Ongoing: a monthly "Export my data", and watching for the React #418 error seen once on the Dashboard.
