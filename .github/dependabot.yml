@@ -4,6 +4,8 @@
 # branch of your own, after reading their upgrade guides (TypeScript 7 breaks typescript-eslint
 # and Next 15's config loading). @types/node majors are skipped too: move them only when the
 # Node version CI and Vercel run moves.
+# eslint majors are skipped until Next's lint plugins (react, jsx-a11y, import) support them;
+# eslint 10 was refused on 2026-12-14 for that reason.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -22,6 +24,8 @@ updates:
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+      - dependency-name: eslint
         update-types: [version-update:semver-major]
     groups:
       dev-dependencies:
