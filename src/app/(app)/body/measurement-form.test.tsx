@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const saveMeasurement = vi.fn();
@@ -40,5 +40,40 @@ describe("MeasurementForm", () => {
     expect(screen.getByLabelText("Resting heart rate (optional)")).toHaveValue("52");
     expect(screen.getByLabelText("Note (optional)")).toHaveValue("after holiday");
     expect(screen.getByRole("button", { name: "Save changes" })).toBeInTheDocument();
+  });
+
+  it("clears the add form after a save but keeps the chosen date", async () => {
+    saveMeasurement.mockResolvedValue({ status: "saved", savedAt: 1 });
+    render(<MeasurementForm today="2026-12-09" />);
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-12-01" } });
+    fireEvent.change(screen.getByLabelText("Weight (kg)"), { target: { value: "70.4" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add measurement" }));
+    });
+    expect(screen.getByLabelText("Weight (kg)")).toHaveValue("");
+    expect(screen.getByLabelText("Date")).toHaveValue("2026-12-01");
+  });
+
+  it("closes the edit form after a save", async () => {
+    saveMeasurement.mockResolvedValue({ status: "saved", savedAt: 2 });
+    const onDone = vi.fn();
+    render(
+      <MeasurementForm
+        today="2026-12-09"
+        entry={{
+          id: "e1",
+          measuredOn: "2026-12-01",
+          weightKg: 72.5,
+          bodyFatPct: null,
+          restingHr: null,
+          note: null,
+        }}
+        onDone={onDone}
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 });

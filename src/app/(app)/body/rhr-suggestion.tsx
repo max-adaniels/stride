@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { RecheckRuns } from "../settings/recheck-runs";
 import { acceptRestingHr } from "./actions";
 
 const keyFor = (userId: string) => `stride:rhr-dismissed:${userId}`;
+const noSubscribe = () => () => {};
 
 /**
  * Offers a newer logged resting heart rate for Settings. Nothing changes until the owner accepts;
@@ -22,13 +23,20 @@ export function RhrSuggestion({
   // Kept after accepting, because the refreshed page then has no suggestion to pass.
   const [accepted, setAccepted] = useState<{ value: number; totalRuns: number } | null>(null);
   const entryId = suggestion?.entryId ?? null;
-  // Unknown until localStorage is read, so the server and first client render match.
-  const [hidden, setHidden] = useState<boolean | null>(null);
+  // The dismissed reading lives in localStorage. Undefined on the server and the first client
+  // render, so both match. "Not now" also hides that reading at once through `dismissedNow`;
+  // a newer reading still shows.
+  const dismissedId = useSyncExternalStore(
+    noSubscribe,
+    () => localStorage.getItem(keyFor(userId)),
+    () => undefined,
+  );
+  const [dismissedNow, setDismissedNow] = useState<string | null>(null);
+  const hidden =
+    dismissedId === undefined
+      ? null
+      : entryId == null || dismissedId === entryId || dismissedNow === entryId;
   const [state, setState] = useState<"idle" | "saving" | "error">("idle");
-
-  useEffect(() => {
-    setHidden(entryId == null || localStorage.getItem(keyFor(userId)) === entryId);
-  }, [userId, entryId]);
 
   if (accepted) {
     return (
@@ -55,7 +63,7 @@ export function RhrSuggestion({
 
   function dismiss() {
     localStorage.setItem(keyFor(userId), entryId!);
-    setHidden(true);
+    setDismissedNow(entryId);
   }
 
   return (

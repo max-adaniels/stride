@@ -278,4 +278,18 @@ describe("Import page", () => {
     unmount();
     expect(worker.terminated).toBe(true);
   });
+
+  it("blocks importing while offline and allows it again once back online", () => {
+    Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+    renderClient();
+    expect(screen.getByText(/You are offline/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/choose files/i)).toBeDisabled();
+
+    Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    expect(screen.queryByText(/You are offline/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/choose files/i)).toBeEnabled();
+  });
 });

@@ -44,6 +44,15 @@ describe("RhrSuggestion", () => {
     expect(screen.getByText("Use 50 bpm as your resting heart rate?")).toBeInTheDocument();
   });
 
+  it("shows a newer reading that arrives after 'Not now' without a page reload", () => {
+    const { rerender } = render(
+      <RhrSuggestion userId="u1" suggestion={{ entryId: "b9", value: 52 }} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+    rerender(<RhrSuggestion userId="u1" suggestion={{ entryId: "b10", value: 50 }} />);
+    expect(screen.getByRole("button", { name: "Use 50 bpm" })).toBeInTheDocument();
+  });
+
   it("accepting saves it and re-checks past runs", async () => {
     acceptRestingHr.mockResolvedValue({ ok: true, totalRuns: 37 });
     render(<RhrSuggestion userId="u1" suggestion={{ entryId: "b9", value: 52 }} />);

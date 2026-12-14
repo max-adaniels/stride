@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState, useTransition } from "react";
+import { startTransition, useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/field";
 import type { PrivacyZone } from "@/lib/map/privacy";
@@ -62,14 +62,17 @@ export function PrivacyZones({
   });
   const errors = state.fieldErrors ?? {};
 
-  // After each save, start a fresh zone.
-  useEffect(() => {
-    if (state.status !== "saved") return;
-    setLat("");
-    setLng("");
-    setRadius("300");
-    setLabel("Home");
-  }, [state.status, state.savedAt]);
+  // After each save, start a fresh zone (adjusted during render).
+  const [seenSave, setSeenSave] = useState(state.savedAt);
+  if (state.savedAt !== seenSave) {
+    setSeenSave(state.savedAt);
+    if (state.status === "saved") {
+      setLat("");
+      setLng("");
+      setRadius("300");
+      setLabel("Home");
+    }
+  }
 
   const dLat = parse(lat);
   const dLng = parse(lng);
