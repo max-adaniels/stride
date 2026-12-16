@@ -271,6 +271,7 @@ test("accessibility: every signed-in page passes axe", async ({ browser }) => {
   // axe is injected as a script, which the security policy rightly refuses; this context only.
   const a11y = await browser.newContext({
     bypassCSP: true,
+    reducedMotion: "reduce",
     storageState: await context.storageState(),
   });
   const p = await a11y.newPage();
