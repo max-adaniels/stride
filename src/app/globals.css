@@ -871,6 +871,11 @@ html[data-theme="trail"]::view-transition-new(page) {
 
 @media (prefers-reduced-motion: reduce) {
   .enter,
+  .stagger > * {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+  .enter,
   .stagger > *,
   .reveal,
   .finding-bar,

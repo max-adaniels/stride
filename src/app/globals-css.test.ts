@@ -108,6 +108,9 @@ describe("globals.css themes", () => {
     ];
     const vt = blocks.find((b) => b[1].includes("::view-transition-group(*)"));
     expect(vt?.[1]).toMatch(/animation:\s*none/);
+    const reducedMotion = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reducedMotion).toMatch(/\.stagger > \* \{[^}]*opacity:\s*1 !important/);
+    expect(reducedMotion).toMatch(/\.stagger > \* \{[^}]*translate:\s*none !important/);
   });
 
   it("defines the motion tokens", () => {
