@@ -4,11 +4,12 @@ import { createClient } from "@supabase/supabase-js";
 import { unzipSync } from "fflate";
 import { buildFitFile } from "../tests/fixtures/build-fit";
 
-// The journeys from docs/03-app-flow.md, in order, as one owner on a local database.
+// The journeys from docs/03-app-flow.md, in order, as one user on a local database.
 // J2 (watch folder over USB) needs a real folder picker, so it is covered by importing the
 // same kind of file through "Choose files" (J3's path).
 
-const OWNER = process.env.JOURNEY_OWNER!;
+const EMAIL = process.env.JOURNEY_EMAIL!;
+let password = process.env.JOURNEY_PASSWORD!;
 const SUPABASE_URL = process.env.JOURNEY_SUPABASE_URL!;
 const SERVICE_KEY = process.env.JOURNEY_SERVICE_ROLE_KEY!;
 const MAIL = process.env.JOURNEY_MAIL_URL!;
@@ -21,46 +22,69 @@ test.describe.configure({ mode: "serial" });
 let context: BrowserContext;
 let page: Page;
 
-/** Starts from nothing: no owner account (its rows cascade away) and an empty mailbox. */
-async function resetOwner() {
+/** Starts from nothing: no journey account (its rows cascade away) and an empty mailbox. */
+async function resetUser() {
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const { data, error } = await admin.auth.admin.listUsers();
   if (error) throw error;
-  for (const u of data.users.filter((u) => u.email === OWNER)) {
+  for (const u of data.users.filter((u) => u.email === EMAIL)) {
     const { error: e } = await admin.auth.admin.deleteUser(u.id);
     if (e) throw e;
   }
+  // Rate-limit counts survive between local runs; clear them so repeat runs are not refused.
+  const { error: rl } = await admin.from("rate_limits").delete().neq("key", "");
+  if (rl) throw rl;
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
 }
 
-/** The newest magic link sent to the owner. */
-async function latestSignInLink(): Promise<string> {
+/** The /auth/confirm link in the newest email to the journey account. */
+async function latestEmailLink(): Promise<string> {
   for (let i = 0; i < 30; i++) {
     const list = (await (await fetch(`${MAIL}/api/v1/messages`)).json()) as {
       messages: { ID: string; To: { Address: string }[] }[];
     };
-    const msg = list.messages.find((m) => m.To.some((t) => t.Address === OWNER));
+    const msg = list.messages.find((m) => m.To.some((t) => t.Address === EMAIL));
     if (msg) {
       const full = (await (await fetch(`${MAIL}/api/v1/message/${msg.ID}`)).json()) as {
+        HTML: string;
         Text: string;
       };
-      const link = /(http\S+\/auth\/v1\/verify\S+)/.exec(full.Text)?.[1];
+      const link = /(http[^\s"'<>]+\/auth\/confirm\?token_hash=[^\s"'<>]+)/.exec(
+        full.HTML || full.Text,
+      )?.[1];
       if (link) return link.replace(/&amp;/g, "&");
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error("No sign-in email arrived");
+  throw new Error("No email with a confirmation link arrived");
 }
 
-/** Signs in the way the owner does: ask for a link, open it from the mailbox. */
-async function signIn() {
+/** Creates the account the way a new user does: register, then open the link from the mailbox. */
+async function register() {
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
-  await page.goto("/login");
-  await page.getByLabel("Email").fill(OWNER);
-  await page.getByRole("button", { name: "Send sign-in link" }).click();
+  await page.goto("/register");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
-  await page.goto(await latestSignInLink());
+  await page.goto(await latestEmailLink());
   await expect(page).toHaveURL("http://localhost:3000/");
+}
+
+/** Signs in with email and password. */
+async function signIn() {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+}
+
+async function signOut() {
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForURL(/\/login$/);
 }
 
 async function importFit(buffer: Buffer, name = FIT_NAME) {
@@ -86,7 +110,7 @@ async function listedRuns(): Promise<string[]> {
 }
 
 test.beforeAll(async ({ browser }) => {
-  await resetOwner();
+  await resetUser();
   context = await browser.newContext();
   page = await context.newPage();
 });
@@ -95,11 +119,11 @@ test.afterAll(async () => {
   await context?.close();
 });
 
-test("J1 first-time setup: sign in with an emailed link and set up my details", async () => {
+test("J1 first-time setup: create an account, confirm my email and set up my details", async () => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/login$/);
-  await signIn();
-  // A new owner with no runs sees the welcome empty state.
+  await register();
+  // A new user with no runs sees the welcome empty state.
   await expect(page.getByRole("heading", { name: "Welcome to Stride" })).toBeVisible();
 
   await page.goto("/settings");
@@ -238,4 +262,36 @@ test("accessibility: every signed-in page passes axe", async ({ browser }) => {
   }
   await a11y.close();
   expect(failures).toEqual([]);
+});
+
+test("J0 sign in: a wrong password is refused, the right one works", async () => {
+  await signOut();
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByLabel("Password").fill("not my password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  // By text: Next.js's route announcer is also role="alert".
+  await expect(page.getByText("Email or password is wrong.")).toBeVisible();
+  await signIn();
+});
+
+test("J0 forgot my password: reset it from the emailed link, then sign in with the new one", async () => {
+  await signOut();
+  await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  // The link changes page in place: wait for the new form, or "Email" can still be the sign-in field.
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+  await page.getByLabel("Email").fill(EMAIL);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(
+    page.getByText("If an account exists for that email, we sent a link."),
+  ).toBeVisible();
+  await page.goto(await latestEmailLink());
+  await expect(page).toHaveURL(/\/reset-password$/);
+  password = "a brand new password";
+  await page.getByLabel("New password").fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+  await signOut();
+  await signIn();
 });

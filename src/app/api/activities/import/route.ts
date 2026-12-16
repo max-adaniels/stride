@@ -4,7 +4,7 @@ import { normalisedActivitySchema } from "@/lib/activity/types";
 import { defaultActivityName } from "@/lib/activity/names";
 import { offsetMinutes } from "@/lib/manual-activity";
 import { analyseAndSave } from "@/lib/analysis/server";
-import { requireOwner } from "@/lib/auth/require-owner";
+import { requireUser } from "@/lib/auth/require-user";
 import {
   classifyDuplicate,
   duplicateFilter,
@@ -21,11 +21,11 @@ const bodySchema = z.object({ jobId: z.uuid(), activity: normalisedActivitySchem
 const failed = (reason: string, status: number) =>
   Response.json({ status: "failed", reason }, { status });
 
-/** Import one normalised activity for the signed-in owner. Request bodies and coordinates are never logged. */
+/** Import one normalised activity for the signed-in user. Request bodies and coordinates are never logged. */
 export async function POST(req: Request) {
-  const owner = await requireOwner();
-  if (!owner.ok) return owner.response;
-  const userId = owner.userId;
+  const user = await requireUser("import");
+  if (!user.ok) return user.response;
+  const userId = user.userId;
 
   const text = await req.text();
   if (text.length > MAX_BODY_CHARS) return failed("Activity is too large to import", 413);

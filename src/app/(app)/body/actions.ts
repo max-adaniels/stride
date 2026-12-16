@@ -5,11 +5,14 @@ import type { ZodError } from "@/lib/zod";
 import { getProfileTimezone } from "@/lib/activities/list";
 import { RUNNING_SPORTS } from "@/lib/analysis/config";
 import { bodyDetailsSchema, DUPLICATE_DATE_MESSAGE, measurementSchema } from "@/lib/body/schema";
+import { limitAction } from "@/lib/rate-limit-action";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type BodyState = {
   status: "idle" | "saved" | "error";
   fieldErrors?: Record<string, string>;
+  /** A message for the whole form, e.g. when rate-limited. */
+  formError?: string;
   /** Changes on every save, so forms can reset after each one. */
   savedAt?: number;
 };
@@ -36,6 +39,8 @@ async function signedIn() {
 export async function saveMeasurement(_prev: BodyState, formData: FormData): Promise<BodyState> {
   const { supabase, userId } = await signedIn();
   if (!userId) return { status: "error" };
+  const limited = await limitAction("write", userId);
+  if (limited) return { status: "error", formError: limited };
   const timeZone = await getProfileTimezone(supabase);
   const parsed = measurementSchema(timeZone).safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed.error) };
@@ -56,6 +61,7 @@ export async function saveMeasurement(_prev: BodyState, formData: FormData): Pro
 export async function deleteMeasurement(id: string): Promise<{ ok: boolean }> {
   const { supabase, userId } = await signedIn();
   if (!userId) return { ok: false };
+  if (await limitAction("write", userId)) return { ok: false };
   const { error } = await supabase
     .from("body_measurements")
     .delete()
@@ -72,6 +78,8 @@ export async function saveBodyDetails(_prev: BodyState, formData: FormData): Pro
   if (!parsed.success) return { status: "error", fieldErrors: fieldErrors(parsed.error) };
   const { supabase, userId } = await signedIn();
   if (!userId) return { status: "error" };
+  const limited = await limitAction("write", userId);
+  if (limited) return { status: "error", formError: limited };
   const { error } = await supabase
     .from("profiles")
     .upsert({ user_id: userId, ...parsed.data }, { onConflict: "user_id" });
@@ -88,6 +96,7 @@ export async function acceptRestingHr(value: number): Promise<{ ok: boolean; tot
   if (!Number.isInteger(value) || value < 30 || value > 100) return { ok: false, totalRuns: 0 };
   const { supabase, userId } = await signedIn();
   if (!userId) return { ok: false, totalRuns: 0 };
+  if (await limitAction("write", userId)) return { ok: false, totalRuns: 0 };
   const { error } = await supabase
     .from("profiles")
     .update({ resting_hr: value })

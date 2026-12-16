@@ -3,10 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { profileInputSchema } from "@/lib/profile";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { limitAction } from "@/lib/rate-limit-action";
 
 export type SaveState = {
   status: "idle" | "saved" | "error";
   fieldErrors?: Record<string, string>;
+  /** A message for the whole form, e.g. when rate-limited. */
+  formError?: string;
   /** True after a save that changed heart-rate settings, so past runs need re-checking. */
   recheck?: boolean;
   /** Changes on every save, so each qualifying save can start its own re-check. */
@@ -28,6 +31,8 @@ export async function saveProfile(_prev: SaveState, formData: FormData): Promise
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { status: "error" };
+  const limited = await limitAction("write", data.user.id);
+  if (limited) return { status: "error", formError: limited };
 
   const p = parsed.data;
   // Zone bounds are not part of this form. Birth year counts because max heart rate can be derived from it.

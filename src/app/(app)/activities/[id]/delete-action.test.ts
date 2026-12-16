@@ -6,6 +6,8 @@ const getUser = vi.fn();
 let fake = makeFakeDb();
 let admin = makeFakeDb();
 const revalidatePath = vi.fn();
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser }, from: fake.from }),
 }));
@@ -90,5 +92,16 @@ describe("deleteActivity", () => {
     getUser.mockResolvedValue({ data: { user: null } });
     setup({});
     expect(await deleteActivity(ID)).toEqual({ error: "Not signed in" });
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("deleteActivity refuses a user over the write limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await deleteActivity(ID)).toEqual({ error: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
   });
 });

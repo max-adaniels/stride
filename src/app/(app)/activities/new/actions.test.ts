@@ -10,6 +10,8 @@ const db = vi.hoisted(() => ({
   },
   inserted: [] as unknown[],
 }));
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user: db.user } }) },
@@ -38,16 +40,16 @@ const redirect = vi.hoisted(() =>
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const analysis = vi.hoisted(() => ({
-  ownerId: "u1" as string | null,
-  ownerThrows: false,
+  userId: "u1" as string | null,
+  userThrows: false,
   adminThrows: false,
   analyseAndSave: vi.fn(),
   admin: { tag: "admin" },
 }));
-vi.mock("@/lib/auth/require-owner", () => ({
-  getOwnerUserId: async () => {
-    if (analysis.ownerThrows) throw new Error("network");
-    return analysis.ownerId;
+vi.mock("@/lib/auth/require-user", () => ({
+  getUserId: async () => {
+    if (analysis.userThrows) throw new Error("network");
+    return analysis.userId;
   },
 }));
 vi.mock("@/lib/supabase/admin", () => ({
@@ -80,8 +82,8 @@ beforeEach(() => {
   db.insertResult = { data: { id: "act-9" }, error: null };
   db.inserted = [];
   redirect.mockClear();
-  analysis.ownerId = "u1";
-  analysis.ownerThrows = false;
+  analysis.userId = "u1";
+  analysis.userThrows = false;
   analysis.adminThrows = false;
   analysis.analyseAndSave.mockReset().mockResolvedValue({ ok: true, verdict: "solid" });
 });
@@ -97,7 +99,7 @@ describe("saveManualRun", () => {
       distance_m: 5000,
     });
   });
-  it("analyses the new run for the owner before redirecting", async () => {
+  it("analyses the new run for the signed-in user before redirecting", async () => {
     analysis.analyseAndSave.mockImplementation(async () => {
       expect(redirect).not.toHaveBeenCalled();
       return { ok: true, verdict: "solid" };
@@ -113,12 +115,12 @@ describe("saveManualRun", () => {
     analysis.adminThrows = true;
     await expect(saveManualRun(idle, form())).rejects.toThrow("REDIRECT:/activities/act-9");
   });
-  it("still redirects when the owner lookup rejects", async () => {
-    analysis.ownerThrows = true;
+  it("still redirects when the user lookup rejects", async () => {
+    analysis.userThrows = true;
     await expect(saveManualRun(idle, form())).rejects.toThrow("REDIRECT:/activities/act-9");
   });
-  it("skips the analysis for a non-owner", async () => {
-    analysis.ownerId = null;
+  it("skips the analysis when the user lookup finds nobody", async () => {
+    analysis.userId = null;
     await expect(saveManualRun(idle, form())).rejects.toThrow("REDIRECT");
     expect(analysis.analyseAndSave).not.toHaveBeenCalled();
   });
@@ -149,5 +151,15 @@ describe("saveManualRun", () => {
     db.timezone = null;
     await expect(saveManualRun(idle, form())).rejects.toThrow("REDIRECT");
     expect(db.inserted[0]).toMatchObject({ timezone: "Africa/Johannesburg" });
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("saveManualRun refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await saveManualRun(idle, form())).toMatchObject({ status: "error", formError: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
   });
 });

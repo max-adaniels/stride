@@ -168,3 +168,17 @@ describe("SettingsForm", () => {
     expect(submits.map((b) => b.textContent)).toEqual(["Save"]);
   });
 });
+
+describe("SettingsForm errors", () => {
+  it("shows the action's own message, such as the rate limit", async () => {
+    saveProfile.mockResolvedValue({
+      status: "error",
+      formError: "Too many attempts. Try again in a few minutes.",
+    });
+    render(<SettingsForm profile={profile()} now={NOW} />);
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Try again in a few minutes.",
+    );
+  });
+});

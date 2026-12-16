@@ -5,6 +5,8 @@ const upsert = vi.fn();
 const maybeSingle = vi.fn();
 const selectChain = { select: () => selectChain, eq: () => selectChain, maybeSingle };
 const from = vi.fn(() => ({ upsert, ...selectChain }));
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser }, from }),
 }));
@@ -124,5 +126,15 @@ describe("saveProfile", () => {
   it("reports a database error", async () => {
     upsert.mockResolvedValue({ error: { message: "boom" } });
     expect((await saveProfile(idle, form(valid))).status).toBe("error");
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("saveProfile refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await saveProfile(idle, form(valid))).toEqual({ status: "error", formError: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "user-1");
   });
 });

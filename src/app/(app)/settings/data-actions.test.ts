@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { called, makeFakeDb, type FakeResult } from "@/lib/body/fake-db";
+import { argsOf, called, makeFakeDb, type FakeResult } from "@/lib/body/fake-db";
 
 const getUser = vi.fn();
 const signOut = vi.fn();
 let admin = makeFakeDb();
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser, signOut } }),
 }));
@@ -55,6 +57,13 @@ describe("deleteEverything", () => {
     }
   });
 
+  it("leaves a fresh, empty profile row so the account still works after signing in again", async () => {
+    await expect(deleteEverything("DELETE")).rejects.toThrow("REDIRECT:/login");
+    const profileCalls = admin.calls["profiles"] ?? [];
+    const inserted = profileCalls.find((log) => log.some(([m]) => m === "insert"));
+    expect(inserted && argsOf(inserted, "insert")).toEqual([{ user_id: "u1" }]);
+  });
+
   it("removes every stored file across pages", async () => {
     const pages: FakeResult[] = [{ data: names("f", 100) }, { data: names("g", 3) }];
     admin = makeFakeDb({ "storage:list": pages });
@@ -94,5 +103,15 @@ describe("deleteEverything", () => {
     getUser.mockResolvedValue({ data: { user: null } });
     expect(await deleteEverything("DELETE")).toEqual({ error: "Not signed in" });
     expect(admin.calls).toEqual({});
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("deleteEverything refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await deleteEverything("DELETE")).toEqual({ error: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
   });
 });

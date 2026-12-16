@@ -13,7 +13,8 @@ declare
 begin
   -- Fixtures as the database owner: user A owns one row in each browser-writable table.
   insert into auth.users (id, email) values (a, 'a@test.local'), (b, 'b@test.local');
-  insert into public.profiles (user_id) values (a);
+  -- The on_auth_user_created trigger gives both users a profile; B keeps none, so B sees zero rows.
+  delete from public.profiles where user_id = b;
   insert into public.activities (user_id, source, name, started_at, elapsed_s, moving_s, distance_m)
     values (a, 'manual', 'A run', now(), 1800, 1800, 5000);
   insert into public.import_jobs (user_id, method) values (a, 'files');

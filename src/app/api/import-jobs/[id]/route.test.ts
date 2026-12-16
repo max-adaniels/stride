@@ -12,6 +12,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({ from: () => ({ update }) }),
 }));
 
+const rateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/rate-limit")>("@/lib/rate-limit");
+  return { ...actual, rateLimit: (...a: unknown[]) => rateLimit(...a) };
+});
+vi.mock("server-only", () => ({}));
 import { PATCH } from "./route";
 
 const JOB = "11111111-1111-4111-8111-111111111111";
@@ -27,8 +33,8 @@ const patch = (b: unknown, id = JOB) =>
   PATCH(jsonRequest(`/api/import-jobs/${id}`, b, "PATCH"), { params: Promise.resolve({ id }) });
 
 beforeEach(() => {
-  vi.stubEnv("OWNER_EMAIL", "owner@example.com");
-  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "owner@example.com" } } });
+  rateLimit.mockReset().mockResolvedValue({ ok: true });
+  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "a@example.com" } } });
   eq.mockReset();
   update.mockReset().mockImplementation(() => {
     const q = fakeQuery({ data: [{ id: JOB }], error: null });
@@ -41,10 +47,17 @@ beforeEach(() => {
 });
 
 describe("PATCH /api/import-jobs/[id]", () => {
-  it("requires the owner", async () => {
+  it("returns 401 without a session", async () => {
     getUser.mockResolvedValueOnce({ data: { user: null } });
     expect((await patch(body)).status).toBe(401);
     expect(update).not.toHaveBeenCalled();
+  });
+  it("returns 429 with Retry-After when the user is over the rate limit", async () => {
+    rateLimit.mockResolvedValueOnce({ ok: false, retryAfter: 60 });
+    const res = await patch(body);
+    expect(res.status).toBe(429);
+    expect(rateLimit).toHaveBeenCalledWith("import", "user-1");
+    expect(res.headers.get("Retry-After")).toBe("60");
   });
   it("updates counts, status and results for the user's own job only", async () => {
     const res = await patch(body);

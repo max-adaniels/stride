@@ -24,6 +24,12 @@ vi.mock("@/lib/analysis/server", () => ({
   analyseAndSave: (...a: unknown[]) => analyseAndSave(...a),
 }));
 
+const rateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/rate-limit")>("@/lib/rate-limit");
+  return { ...actual, rateLimit: (...a: unknown[]) => rateLimit(...a) };
+});
+vi.mock("server-only", () => ({}));
 import { POST } from "./route";
 
 const JOB = "11111111-1111-4111-8111-111111111111";
@@ -32,8 +38,8 @@ const activity = { ...parseFit(buildFitFile(), "12345678901_ACTIVITY.fit"), file
 const post = (body: unknown) => POST(jsonRequest("/api/activities/import", body));
 
 beforeEach(() => {
-  vi.stubEnv("OWNER_EMAIL", "owner@example.com");
-  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "owner@example.com" } } });
+  rateLimit.mockReset().mockResolvedValue({ ok: true });
+  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "a@example.com" } } });
   rpc.mockReset().mockResolvedValue({ data: "new-activity-id", error: null });
   from.mockClear().mockImplementation(defaultFrom);
   for (const k of Object.keys(calls)) delete calls[k];
@@ -76,13 +82,18 @@ describe("POST /api/activities/import", () => {
     expect(sent.name).toBe("Morning run");
   });
 
-  it("returns 401 without a session and 403 for a non-owner, touching no data", async () => {
+  it("returns 401 without a session, touching no data", async () => {
     getUser.mockResolvedValueOnce({ data: { user: null } });
     expect((await post({ jobId: JOB, activity })).status).toBe(401);
-    getUser.mockResolvedValueOnce({ data: { user: { id: "u2", email: "x@example.com" } } });
-    expect((await post({ jobId: JOB, activity })).status).toBe(403);
     expect(from).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
+  });
+  it("returns 429 with Retry-After when the user is over the rate limit", async () => {
+    rateLimit.mockResolvedValueOnce({ ok: false, retryAfter: 60 });
+    const res = await post({ jobId: JOB, activity });
+    expect(res.status).toBe(429);
+    expect(rateLimit).toHaveBeenCalledWith("import", "user-1");
+    expect(res.headers.get("Retry-After")).toBe("60");
   });
 
   it("rejects malformed JSON, an invalid activity and an oversize body without database calls", async () => {

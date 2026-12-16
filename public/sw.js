@@ -14,7 +14,15 @@ const STATIC = "stride-static-v1";
 const KEEP = [PAGES, STATIC];
 
 /** Pages that must always come from the network and are never kept. */
-const NEVER_KEPT = ["/login", "/auth", "/api", "/import"];
+const NEVER_KEPT = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/auth",
+  "/api",
+  "/import",
+];
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

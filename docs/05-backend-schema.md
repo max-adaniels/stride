@@ -19,7 +19,7 @@ Database: PostgreSQL 15+ on Supabase. All timestamps are `timestamptz` in UTC. D
 | ImportJob (`import_jobs`)             | Record of each import batch                        | F3, F4             |
 | BodyMeasurement (`body_measurements`) | Weight, body fat and resting heart rate log        | F19                |
 
-Roles: **Owner** (signed-in, matches `OWNER_EMAIL`) and **Visitor** (not signed in). A **service role** exists only inside server code for system tasks (re-analysis, deletion of storage files). It is never exposed to the browser.
+Roles: **Runner** (any signed-in, confirmed account) and **Visitor** (not signed in). A **service role** exists only inside server code for system tasks (re-analysis, deletion of storage files). It is never exposed to the browser.
 
 ## 2. Roles and permissions matrix
 
@@ -48,7 +48,8 @@ Derived tables (splits, streams, best efforts, findings) are written only by ser
 - Every table has `user_id uuid not null references auth.users(id) on delete cascade`.
 - Row-level security is enabled on every table; policies allow only `user_id = auth.uid()`.
 - Storage object path convention: `fit-originals/{user_id}/{activity_id}.fit`; policy allows access only when the first folder equals `auth.uid()`.
-- App middleware additionally requires `auth.jwt() ->> 'email' = OWNER_EMAIL`.
+- New accounts get their `profiles` row from the `on_auth_user_created` trigger (migration `20261216000001`).
+- `rate_limits (key, window_start, count)` holds request counts; RLS on with no policies, written only by `hit_rate_limit()` (service role).
 
 ## 4. SQL
 
@@ -342,7 +343,7 @@ create policy ai_read on ai_summaries for select using (user_id = auth.uid());
 create policy ai_delete on ai_summaries for delete using (user_id = auth.uid());
 ```
 
-Only the owner can sign in (Supabase sign-ups disabled after first user; `OWNER_EMAIL` check in middleware), so `auth.uid()` rows are the owner's by construction.
+Anyone can register, so these policies are what keep accounts apart: every row is visible and writable only to the account whose `auth.uid()` it carries.
 
 ### Storage
 

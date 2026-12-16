@@ -8,12 +8,12 @@ Garmin Connect shows numbers but says little about what they mean. Strava shows 
 
 ## 2. Users and roles
 
-| Role    | Who                                                  | Can do                             |
-| ------- | ---------------------------------------------------- | ---------------------------------- |
-| Owner   | The single person who runs the app (the watch owner) | Everything, on their own data only |
-| Visitor | Anyone not signed in                                 | Sees the sign-in page only         |
+| Role    | Who                             | Can do                             |
+| ------- | ------------------------------- | ---------------------------------- |
+| Runner  | Anyone with a confirmed account | Everything, on their own data only |
+| Visitor | Anyone not signed in            | Sees the sign-in page only         |
 
-Decision: single-user private app. No social features, no sharing, no other accounts.
+Decision: private accounts. Anyone can register, but each account sees only its own data. No social features, no sharing between accounts.
 
 ## 3. Success measures
 
@@ -27,18 +27,20 @@ Decision: single-user private app. No social features, no sharing, no other acco
 
 **In scope (version 1):** import from FIT files (USB from the watch, Garmin Connect single-activity export, Garmin full-account export), manual entry, activity history, activity detail with charts, route map, rules-based analysis and coaching, comparison with previous runs, dashboard, trends, optional AI-written summary, edit/delete/export, privacy zones on maps, installable web app.
 
-**Out of scope:** social feed, followers, kudos, segments and leaderboards, live tracking, structured workout planning pushed to the watch, training plans, cycling/swimming analysis (other sports are stored with basic stats only), multi-user accounts, native mobile apps, payments.
+**Out of scope:** social feed, followers, kudos, segments and leaderboards, live tracking, structured workout planning pushed to the watch, training plans, cycling/swimming analysis (other sports are stored with basic stats only), sharing between accounts, native mobile apps, payments.
 
 **Later:** race goal mode (F16), automatic Garmin sync (F17).
 
 ## 5. Features
 
-### F1 Sign-in and single-owner lock (must)
+### F1 Accounts: email and password (must)
 
-- **Description:** Email magic-link sign-in. Only the owner's email can enter.
-- **User story:** As the owner, I want my running and heart-rate data locked to me so nobody else can read it.
+- **Description:** Register with email and password; the email is confirmed once by a link. After that, sign in with email and password. Forgot password sends a reset link.
+- **User story:** As a runner, I want my own account with my running and heart-rate data locked to me so nobody else can read it.
 - **Acceptance criteria:**
-  - Signing in with the owner email by magic link works; any other email is refused with a neutral message.
+  - Registering sends a confirmation email; an unconfirmed account cannot sign in and can ask for the email again.
+  - A wrong password and an unknown email get the same message: "Email or password is wrong."
+  - Sign-in, sign-up and every write are rate-limited.
   - Every page except the sign-in page redirects to sign-in when not signed in.
   - Sessions last 30 days on a device, and the owner can sign out.
   - Database rules also block access to other users' rows (see file 05).

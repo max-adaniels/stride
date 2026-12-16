@@ -4,7 +4,7 @@ import type { Database } from "./database.types";
 
 /**
  * Service-role Supabase client: bypasses row-level security. Server code only, and only after the
- * caller has checked the session and `OWNER_EMAIL`. Every query must filter by the verified user id.
+ * caller has checked the session. Every query must filter by the verified user id.
  */
 export function createSupabaseAdminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

@@ -130,13 +130,19 @@ describe("service worker pages", () => {
     expect(caches.store.get("stride-pages-v1")?.size ?? 0).toBe(0);
   });
 
-  it.each(["/login", "/auth/callback", "/auth/signout", "/api/activities/import", "/import"])(
-    "leaves %s to the network untouched",
-    async (path) => {
-      expect(await dispatch(req(path))).toBeNull();
-      expect(fetchMock).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+    "/auth/confirm",
+    "/auth/signout",
+    "/api/activities/import",
+    "/import",
+  ])("leaves %s to the network untouched", async (path) => {
+    expect(await dispatch(req(path))).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 
   it("leaves server component requests, posts and other sites untouched", async () => {
     const rsc = req("/activities/1?_rsc=abc", { mode: "cors", headers: new Headers({ RSC: "1" }) });
