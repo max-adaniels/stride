@@ -7,7 +7,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createArrowImage } from "@/lib/map/arrow-image";
 import type { ColourMode } from "@/lib/map/colour-route";
 import type { RouteMapData } from "@/lib/map/route-data";
+import { partialCollection } from "@/lib/map/route-draw";
 import { mapStyle } from "@/lib/map/style";
+import { animateFrames, prefersReducedMotion } from "@/lib/motion";
+import { isDarkTheme } from "@/lib/themes";
 import { useHover } from "./hover-context";
 import { MapControls } from "./map-controls";
 
@@ -84,13 +87,14 @@ export function RouteMap({
   const libRef = useRef<any>(null);
   const readyRef = useRef(false);
   const hoverMarker = useRef<any>(null);
+  const stopDraw = useRef<(() => void) | null>(null);
   const [mode, setMode] = useState<ColourMode>("plain");
   const modeRef = useRef(mode);
   const [arrows, setArrows] = useState(true);
   const arrowsRef = useRef(arrows);
   const hasArrowsRef = useRef(false);
   const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const dark = isDarkTheme(resolvedTheme);
   const { hoverDistM, setHoverDistM, selectedKm, setSelectedKm } = useHover();
   const setHoverRef = useRef(setHoverDistM);
   // A kilometre with no map data is ignored, so the map and the chip never show it.
@@ -128,7 +132,12 @@ export function RouteMap({
 
       map.on("load", () => {
         if (cancelled) return;
-        map.addSource("route", { type: "geojson", data: data.collection });
+        // The route draws itself from start to finish; under Reduce Motion it is shown whole.
+        const animate = !prefersReducedMotion();
+        map.addSource("route", {
+          type: "geojson",
+          data: animate ? partialCollection(data.collection, 0) : data.collection,
+        });
         map.addLayer({
           id: "route-line-casing",
           type: "line",
@@ -167,7 +176,7 @@ export function RouteMap({
               "icon-size": 1,
               "icon-rotation-alignment": "map",
               "icon-overlap": "always",
-              visibility: arrowsRef.current ? "visible" : "none",
+              visibility: arrowsRef.current && !animate ? "visible" : "none",
             },
           });
           hasArrowsRef.current = true;
@@ -181,16 +190,31 @@ export function RouteMap({
         } else {
           map.fitBounds(data.bounds, { padding: 32, duration: 0 });
         }
-        new maplibregl.Marker({ element: dot(16, "#2F7D4F") })
-          .setLngLat([data.start.lng, data.start.lat])
-          .addTo(map);
-        new maplibregl.Marker({ element: dot(16, "#16191D") })
-          .setLngLat([data.finish.lng, data.finish.lat])
-          .addTo(map);
-        for (const m of data.kmMarkers) {
-          new maplibregl.Marker({ element: dot(20, "#0B6E69", String(m.km)) })
-            .setLngLat([m.lng, m.lat])
-            .addTo(map);
+        // Start, finish and kilometre pins pop in once the line has reached them.
+        const pin = (el: HTMLElement, lng: number, lat: number) => {
+          if (animate) el.classList.add("map-pin-pop");
+          new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
+        };
+        const showPins = () => {
+          if (cancelled) return;
+          pin(dot(16, "#2F7D4F"), data.start.lng, data.start.lat);
+          pin(dot(16, "#16191D"), data.finish.lng, data.finish.lat);
+          for (const m of data.kmMarkers) pin(dot(20, "#0B6E69", String(m.km)), m.lng, m.lat);
+          if (animate && hasArrowsRef.current)
+            map.setLayoutProperty(
+              "route-arrows",
+              "visibility",
+              arrowsRef.current ? "visible" : "none",
+            );
+        };
+        if (animate) {
+          stopDraw.current = animateFrames(
+            1200,
+            (p) => map.getSource("route")?.setData(partialCollection(data.collection, p)),
+            showPins,
+          );
+        } else {
+          showPins();
         }
 
         map.on("mousemove", "route-line", (e: any) => {
@@ -204,6 +228,8 @@ export function RouteMap({
 
     return () => {
       cancelled = true;
+      stopDraw.current?.();
+      stopDraw.current = null;
       readyRef.current = false;
       hasArrowsRef.current = false;
       hoverMarker.current?.remove();
@@ -253,7 +279,7 @@ export function RouteMap({
 
   if (!data) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-muted">
+      <div className="card flex items-center gap-3 p-4 text-muted">
         <MapPinOff aria-hidden size={24} strokeWidth={1.75} />
         <p>{hiddenByZones ? "This route is inside your privacy zones." : "No route recorded"}</p>
       </div>
@@ -269,7 +295,7 @@ export function RouteMap({
       <h2 className="text-xl md:text-[22px]">Route</h2>
       <div
         ref={container}
-        className="h-80 w-full overflow-hidden rounded-xl border border-border bg-surface-2 md:h-[440px]"
+        className="h-80 w-full overflow-hidden rounded-card border-card bg-surface-2 md:h-[440px]"
       />
       <MapControls
         mode={mode}

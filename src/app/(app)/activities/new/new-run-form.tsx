@@ -6,7 +6,7 @@ import { parseDuration } from "@/lib/manual-activity";
 import { saveManualRun, type FormState } from "./actions";
 
 const input =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
 
 function Field({
   id,

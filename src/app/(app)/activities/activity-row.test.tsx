@@ -1,6 +1,21 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { ActivityListRow } from "@/lib/activities/list";
+
+// Stand-in for React's ViewTransition that shows the name it was given.
+vi.mock("@/components/view-transition", () => ({
+  ViewTransition: (p: {
+    name?: string;
+    default?: string;
+    share?: string;
+    children: React.ReactNode;
+  }) => (
+    <div data-vt-name={p.name} data-vt-default={p.default} data-vt-share={p.share}>
+      {p.children}
+    </div>
+  ),
+}));
+
 import { ActivityRow } from "./activity-row";
 
 const base: ActivityListRow = {
@@ -21,6 +36,21 @@ const base: ActivityListRow = {
 };
 
 describe("ActivityRow", () => {
+  it("shares a view-transition name with the run's page, so the card grows into its header", () => {
+    render(<ActivityRow row={base} pieces={[]} />);
+    const shared = document.querySelector(`[data-vt-name="activity-${base.id}"]`);
+    expect(shared).not.toBeNull();
+    expect(shared).toHaveTextContent("Morning run");
+  });
+
+  it("animates only as a pair with its page, not as its own enter or exit", () => {
+    render(<ActivityRow row={base} pieces={[]} />);
+    const shared = document.querySelector(`[data-vt-name="activity-${base.id}"]`);
+    // Unpaired, the card moves with the page's themed change instead of on its own.
+    expect(shared).toHaveAttribute("data-vt-default", "none");
+    expect(shared).toHaveAttribute("data-vt-share", "activity-morph");
+  });
+
   it("shows the headline numbers and links to the run", () => {
     render(<ActivityRow row={base} pieces={[]} />);
     expect(screen.getByRole("link")).toHaveAttribute("href", `/activities/${base.id}`);

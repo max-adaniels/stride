@@ -12,6 +12,7 @@ import {
 } from "recharts";
 import type { SplitPace } from "@/lib/comparison/load";
 import { formatPace } from "@/lib/format";
+import { drawIn, usePrefersReducedMotion } from "@/lib/motion";
 
 type Run = { name: string; splits: SplitPace[] };
 type Row = { km: number; a: number | null; b: number | null };
@@ -33,11 +34,12 @@ function rowsOf(a: SplitPace[], b: SplitPace[]): Row[] {
 /** Pace per km for two runs on one chart, with the same numbers in a table for screen readers. */
 export function OverlayChart({ a, b, height = 240 }: { a: Run; b: Run; height?: number }) {
   const descId = useId();
+  const reduced = usePrefersReducedMotion();
   const rows = rowsOf(a.splits, b.splits);
   const missing = [a, b].filter((r) => r.splits.length === 0);
 
   return (
-    <figure className="rounded-xl border border-border bg-surface p-4">
+    <figure className="card p-4">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg">Pace per km</h2>
         <ul aria-label="Lines" className="flex flex-wrap gap-4 text-sm">
@@ -106,7 +108,7 @@ export function OverlayChart({ a, b, height = 240 }: { a: Run; b: Run; height?: 
                   strokeWidth={2}
                   dot={false}
                   connectNulls={false}
-                  isAnimationActive={false}
+                  {...drawIn(reduced)}
                 />
                 <Line
                   type="linear"
@@ -116,7 +118,7 @@ export function OverlayChart({ a, b, height = 240 }: { a: Run; b: Run; height?: 
                   strokeDasharray="5 4"
                   dot={false}
                   connectNulls={false}
-                  isAnimationActive={false}
+                  {...drawIn(reduced)}
                 />
               </LineChart>
             </ResponsiveContainer>

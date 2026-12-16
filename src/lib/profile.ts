@@ -1,5 +1,6 @@
 import { z } from "@/lib/zod";
 import { estimateMaxHr } from "./hr-zones";
+import { THEME_IDS } from "./themes";
 
 /** Form values arrive as strings: blank means "not set". */
 const optionalInt = (min: number, max: number) =>
@@ -33,7 +34,7 @@ export const profileInputSchema = z
     units: z.enum(["metric", "imperial"]),
     timezone: z.string().refine(isKnownTimeZone, "Unknown time zone"),
     hr_zone_method: z.enum(["watch", "reserve"]),
-    theme: z.enum(["system", "light", "dark"]),
+    theme: z.enum(THEME_IDS),
   })
   .superRefine((p, ctx) => {
     if (p.max_hr != null && p.resting_hr != null && p.resting_hr >= p.max_hr) {

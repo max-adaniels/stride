@@ -16,6 +16,15 @@ vi.mock("@/lib/map/privacy-load", () => ({
   loadPrivacyZones: (...a: unknown[]) => loadPrivacyZones(...a),
 }));
 
+// Stand-in for React's ViewTransition that shows the props it was given.
+vi.mock("@/components/view-transition", () => ({
+  ViewTransition: (p: { enter?: string; exit?: string; children: React.ReactNode }) => (
+    <div data-vt-enter={p.enter} data-vt-exit={p.exit}>
+      {p.children}
+    </div>
+  ),
+}));
+
 import ActivitiesPage from "./page";
 
 const row = (i: number) => ({
@@ -107,5 +116,26 @@ describe("Activities page", () => {
     });
     const { container } = render(await ActivitiesPage({ searchParams: Promise.resolve({}) }));
     expect(container.querySelectorAll("polyline")).toHaveLength(1);
+  });
+
+  it("staggers the first twelve rows in, and leaves later rows without a step", async () => {
+    const rows = Array.from({ length: 14 }, (_, i) => row(i + 1));
+    listActivities.mockResolvedValue({ rows, hasMore: false, error: null });
+    await renderPage();
+    const items = screen.getByRole("list").querySelectorAll(":scope > li");
+    expect(items).toHaveLength(14);
+    expect(items[0].parentElement).toHaveClass("stagger");
+    expect((items[0] as HTMLElement).style.getPropertyValue("--i")).toBe("0");
+    expect((items[11] as HTMLElement).style.getPropertyValue("--i")).toBe("11");
+    expect((items[12] as HTMLElement).style.getPropertyValue("--i")).toBe("");
+    expect((items[13] as HTMLElement).style.getPropertyValue("--i")).toBe("");
+  });
+
+  it("crossfades the list on a filter change but leaves page changes to the page", async () => {
+    listActivities.mockResolvedValue({ rows: [row(1)], hasMore: false, error: null });
+    await renderPage();
+    const boundary = screen.getByRole("list").parentElement;
+    expect(boundary).toHaveAttribute("data-vt-enter", "none");
+    expect(boundary).toHaveAttribute("data-vt-exit", "none");
   });
 });

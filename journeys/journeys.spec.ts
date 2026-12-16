@@ -147,6 +147,16 @@ test("J5 review a run: verdict, findings, map and charts", async () => {
   await expect(page.locator("svg.recharts-surface").first()).toBeVisible();
 });
 
+test("back from a run returns to the list, with the run's card shown once", async () => {
+  const [run] = await listedRuns();
+  await page.locator(`main a[href="${run}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`${run}$`));
+  await expect(page.getByRole("heading", { name: "Coaching" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Activities", level: 1 })).toBeVisible();
+  await expect(page.locator(`main a[href="${run}"]`)).toHaveCount(1);
+});
+
 test("J4 log a run without a file", async () => {
   await page.goto("/activities/new");
   await page.getByLabel("Start time").fill("07:00");
@@ -214,10 +224,54 @@ test("restore: export, delete everything, import the original files back", async
   expect(await listedRuns()).toHaveLength(1);
 });
 
+/** Picks a theme from the sidebar's quick switch. */
+async function quickSwitch(p: Page, name: string) {
+  await p.getByRole("button", { name: "Theme" }).click();
+  await p.getByRole("menuitemradio", { name }).click();
+}
+
+test("motion: with reduced motion, page and theme changes run no animations", async ({
+  browser,
+}) => {
+  const reduced = await browser.newContext({
+    reducedMotion: "reduce",
+    viewport: { width: 1280, height: 900 },
+    storageState: await context.storageState(),
+  });
+  const p = await reduced.newPage();
+  // Finished, zero-length animations left by React's page transition move nothing; see e2e/motion.spec.ts.
+  const running = () =>
+    p.evaluate(() => document.getAnimations().filter((a) => a.playState !== "finished").length);
+  await p.goto("/");
+  await expect(p.getByRole("heading", { name: "This week" })).toBeVisible();
+  await expect.poll(running).toBe(0);
+  await p
+    .getByRole("navigation", { name: "Primary" })
+    .getByRole("link", { name: "Activities" })
+    .click();
+  await expect(p.getByRole("heading", { name: "Activities", level: 1 })).toBeVisible();
+  await expect.poll(running).toBe(0);
+  await quickSwitch(p, "Race day");
+  await expect(p.locator("html")).toHaveAttribute("data-theme", "race");
+  await expect.poll(running).toBe(0);
+  await p.reload();
+  await expect(p.locator("html")).toHaveAttribute("data-theme", "race");
+  await reduced.close();
+});
+
+test("motion: the quick switch sets a theme that survives a reload", async () => {
+  await page.goto("/");
+  await quickSwitch(page, "Night run");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "night");
+});
+
 test("accessibility: every signed-in page passes axe", async ({ browser }) => {
   // axe is injected as a script, which the security policy rightly refuses; this context only.
   const a11y = await browser.newContext({
     bypassCSP: true,
+    reducedMotion: "reduce",
     storageState: await context.storageState(),
   });
   const p = await a11y.newPage();

@@ -4,6 +4,7 @@ import { Sidebar } from "./sidebar";
 import { TabBar } from "./tab-bar";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/activities/new" }));
+vi.mock("@/app/(app)/settings/theme-action", () => ({ saveTheme: vi.fn() }));
 
 describe("shell navigation", () => {
   it("tab bar shows five links with Activities current", () => {
@@ -28,5 +29,16 @@ describe("shell navigation", () => {
       "aria-current",
       "page",
     );
+  });
+
+  it("the active markers carry a view-transition name so they slide between items", () => {
+    const { container: side } = render(<Sidebar />);
+    const { container: tabs } = render(<TabBar />);
+    const sideMarkers = side.querySelectorAll("[data-nav-marker]");
+    const tabMarkers = tabs.querySelectorAll("[data-nav-marker]");
+    expect(sideMarkers).toHaveLength(1);
+    expect(tabMarkers).toHaveLength(1);
+    expect(sideMarkers[0].getAttribute("style")).toContain("view-transition-name: nav-marker");
+    expect(tabMarkers[0].getAttribute("style")).toContain("view-transition-name: tab-marker");
   });
 });

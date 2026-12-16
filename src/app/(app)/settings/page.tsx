@@ -4,6 +4,7 @@ import { countStale } from "@/lib/analysis/recheck";
 import { loadLatestRunStart, loadPrivacyZones } from "@/lib/map/privacy-load";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/trends/weeks";
+import { step } from "@/lib/stagger";
 import { PrivacyZones } from "./privacy-zones";
 import { SettingsForm } from "./settings-form";
 import { YourData } from "./your-data";
@@ -42,25 +43,31 @@ export default async function SettingsPage() {
     : latestStart;
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
+    <section className="card stagger p-4 md:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3" style={step(0)}>
         <h1 className="text-2xl md:text-[28px]">Settings</h1>
         <Link href="/body" className="text-sm font-semibold text-primary hover:underline">
           Body and personal details
         </Link>
       </div>
-      <SettingsForm profile={profile} totalRuns={totalRuns}>
-        <h2 className="text-lg">Run checks</h2>
-        <p className="mt-1 text-sm text-muted">
-          {stale === null
-            ? "Could not check run status"
-            : stale === 0
-              ? "All runs are up to date"
-              : `${stale} ${stale === 1 ? "run was" : "runs were"} checked with older rules or settings`}
-        </p>
-      </SettingsForm>
+      <div style={step(1)}>
+        <SettingsForm profile={profile} totalRuns={totalRuns}>
+          <h2 className="text-lg">Run checks</h2>
+          <p className="mt-1 text-sm text-muted">
+            {stale === null
+              ? "Could not check run status"
+              : stale === 0
+                ? "All runs are up to date"
+                : `${stale} ${stale === 1 ? "run was" : "runs were"} checked with older rules or settings`}
+          </p>
+        </SettingsForm>
+      </div>
       {auth.user && (
-        <section aria-labelledby="privacy-zones" className="mt-6 border-t border-border pt-4">
+        <section
+          aria-labelledby="privacy-zones"
+          className="mt-6 border-t border-border pt-4"
+          style={step(2)}
+        >
           <h2 id="privacy-zones" className="mb-1 text-lg">
             Privacy zones
           </h2>
@@ -68,7 +75,11 @@ export default async function SettingsPage() {
         </section>
       )}
       {auth.user && (
-        <section aria-labelledby="your-data" className="mt-6 border-t border-border pt-4">
+        <section
+          aria-labelledby="your-data"
+          className="mt-6 border-t border-border pt-4"
+          style={step(3)}
+        >
           <h2 id="your-data" className="mb-3 text-lg">
             Your data
           </h2>
@@ -78,7 +89,12 @@ export default async function SettingsPage() {
           />
         </section>
       )}
-      <form action="/auth/signout" method="post" className="mt-6 border-t border-border pt-4">
+      <form
+        action="/auth/signout"
+        method="post"
+        className="mt-6 border-t border-border pt-4"
+        style={step(4)}
+      >
         <Button type="submit" variant="secondary">
           Sign out
         </Button>

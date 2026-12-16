@@ -37,7 +37,7 @@ export function MapControls({
             <button
               type="button"
               onClick={onClearSelection}
-              className="min-h-11 min-w-11 rounded-[10px] border border-border bg-surface px-4 text-base font-medium focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="press min-h-11 min-w-11 rounded-control border border-border bg-surface px-4 text-base font-medium focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Show whole route
             </button>
@@ -50,7 +50,7 @@ export function MapControls({
           return (
             <label
               key={m}
-              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] border px-4 text-base font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
+              className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-4 text-base font-medium has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary ${
                 mode === m ? "border-primary bg-surface-2 text-primary" : "border-border bg-surface"
               } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
             >

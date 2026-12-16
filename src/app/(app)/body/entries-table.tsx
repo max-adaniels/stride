@@ -24,6 +24,8 @@ export function EntriesTable({ entries, today }: { entries: BodyEntry[]; today: 
   const [editing, setEditing] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // Entries already here when the table opened; anything logged later slides in.
+  const [initial] = useState(() => new Set(entries.map((e) => e.id)));
 
   async function remove(id: string) {
     const result = await deleteMeasurement(id);
@@ -60,7 +62,7 @@ export function EntriesTable({ entries, today }: { entries: BodyEntry[]; today: 
           <tbody>
             {entries.slice(0, shown).map((e) => (
               <Fragment key={e.id}>
-                <tr className="border-t border-border">
+                <tr className={`border-t border-border${initial.has(e.id) ? "" : " entry-new"}`}>
                   <th scope="row" className="py-2 pr-3 font-normal">
                     {dateText(e.measuredOn)}
                   </th>

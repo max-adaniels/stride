@@ -49,7 +49,7 @@ export function WatchCard({
   }
 
   return (
-    <div data-testid="watch-card" className="mt-4 rounded-xl border border-border bg-surface-2 p-4">
+    <div data-testid="watch-card" className="mt-4 rounded-card border-card bg-surface-2 p-4">
       <h2 className="text-lg">Your watch says</h2>
       <p className="mt-1">{describe(hints)}.</p>
       {hints.weightKg != null && (

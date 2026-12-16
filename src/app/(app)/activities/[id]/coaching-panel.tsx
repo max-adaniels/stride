@@ -10,6 +10,7 @@ import {
 import { VerdictBadge, type Verdict } from "@/components/verdict-badge";
 import { formatCadence, formatDuration, formatHr, formatPace } from "@/lib/format";
 import type { FindingRow } from "@/lib/activities/detail";
+import { step } from "@/lib/stagger";
 import { CheckRunButton } from "./check-run-button";
 
 export type PanelFinding = FindingRow;
@@ -66,11 +67,16 @@ function evidenceEntries(evidence: FindingRow["evidence"]): [string, unknown][] 
   return Object.entries(evidence).filter(([, v]) => v != null);
 }
 
-function FindingItem({ finding }: { finding: FindingRow }) {
+function FindingItem({ finding, index }: { finding: FindingRow; index: number }) {
   const { label, colour, Icon } = KIND[finding.kind];
   const evidence = evidenceEntries(finding.evidence);
   return (
-    <li className="space-y-1.5">
+    <li className="reveal relative space-y-1.5 pl-4" style={step(index)}>
+      <span
+        data-finding-bar
+        aria-hidden="true"
+        className={`finding-bar absolute inset-y-0.5 left-0 w-1 rounded-full ${colour}`}
+      />
       <p className={`flex items-center gap-1.5 text-sm font-semibold ${colour}`}>
         <Icon aria-hidden size={16} strokeWidth={1.75} />
         {label}
@@ -109,11 +115,16 @@ export function CoachingPanel({
   stale: boolean;
 }) {
   const needsEffortFix = notAssessed.some((n) => n.area === "effort");
+  // Findings reveal in reading order across the groups.
+  const groups = GROUPS.map((g) => ({
+    ...g,
+    items: findings.filter((f) => g.kinds.includes(f.kind)).sort(byPriority),
+  }));
+  const firstIndex = groups.map((_, i) =>
+    groups.slice(0, i).reduce((n, g) => n + g.items.length, 0),
+  );
   return (
-    <section
-      aria-labelledby="coaching-heading"
-      className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6"
-    >
+    <section aria-labelledby="coaching-heading" className="card space-y-5 p-4 md:p-6">
       <h2 id="coaching-heading" className="text-xl md:text-[22px]">
         Coaching
       </h2>
@@ -134,8 +145,7 @@ export function CoachingPanel({
               <CheckRunButton activityId={activityId} label="Check again" />
             </div>
           )}
-          {GROUPS.map(({ heading, kinds }) => {
-            const items = findings.filter((f) => kinds.includes(f.kind)).sort(byPriority);
+          {groups.map(({ heading, kinds, items }, g) => {
             if (items.length === 0) return null;
             const id = `coaching-${kinds[0]}`;
             return (
@@ -144,8 +154,8 @@ export function CoachingPanel({
                   {heading}
                 </h3>
                 <ul className="space-y-4">
-                  {items.map((f) => (
-                    <FindingItem key={f.rule_code} finding={f} />
+                  {items.map((f, i) => (
+                    <FindingItem key={f.rule_code} finding={f} index={firstIndex[g] + i} />
                   ))}
                 </ul>
               </section>

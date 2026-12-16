@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { RUN_TYPES, type ActivityFilters } from "@/lib/activities/filters";
 
 const input =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -22,7 +22,7 @@ export function FiltersForm({ initial }: { initial: ActivityFilters }) {
     <form
       action="/activities"
       method="get"
-      className="grid gap-3 rounded-xl border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4"
+      className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4"
     >
       <Field id="q" label="Search">
         <input id="q" name="q" type="search" defaultValue={initial.q ?? ""} className={input} />

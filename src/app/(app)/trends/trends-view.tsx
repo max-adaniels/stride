@@ -9,8 +9,7 @@ import { RANGES, type Trends } from "@/lib/trends/range";
 import type { PeriodFinding } from "@/lib/trends/types";
 import { evidenceLabel, formatEvidenceValue } from "../activities/[id]/coaching-panel";
 
-const CARD =
-  "rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6";
+const CARD = "card p-4 md:p-6";
 
 const KIND: Record<PeriodFinding["kind"], { label: string; colour: string; Icon: LucideIcon }> = {
   problem: { label: "Problem", colour: "text-problem", Icon: OctagonAlert },
@@ -165,7 +164,7 @@ export function TrendsView({
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="enter space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl md:text-[28px]">Trends</h1>
         <nav aria-label="Range">

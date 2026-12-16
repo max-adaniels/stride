@@ -17,6 +17,7 @@ import { yDomain, type ChartMetric, type ChartPoint } from "@/lib/charts/series"
 import { formatPace } from "@/lib/format";
 import type { Zone } from "@/lib/hr-zones";
 import { ZONE_COLOURS } from "@/lib/map/colour-route";
+import { drawIn, usePrefersReducedMotion } from "@/lib/motion";
 import { useHover } from "./hover-context";
 
 type Props = {
@@ -38,6 +39,7 @@ function formatValue(metric: ChartMetric, v: number): string {
 export function MetricChart({ metric, label, unit, points, walking, zones, height = 200 }: Props) {
   const descId = useId();
   const { hoverDistM, setHoverDistM } = useHover();
+  const reduced = usePrefersReducedMotion();
   const domain = yDomain(points, metric);
 
   if (!domain) {
@@ -47,7 +49,7 @@ export function MetricChart({ metric, label, unit, points, walking, zones, heigh
   const summary = describeSeries(points, metric, label);
 
   return (
-    <figure className="rounded-xl border border-border bg-surface p-4">
+    <figure className="card p-4">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="text-lg">{label}</h3>
         {walking.length > 0 && <span className="text-xs text-muted">Shaded: walking</span>}
@@ -123,7 +125,7 @@ export function MetricChart({ metric, label, unit, points, walking, zones, heigh
               strokeWidth={2}
               dot={false}
               connectNulls={false}
-              isAnimationActive={false}
+              {...drawIn(reduced)}
             />
           </LineChart>
         </ResponsiveContainer>

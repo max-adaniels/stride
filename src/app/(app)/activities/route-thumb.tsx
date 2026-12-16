@@ -16,11 +16,19 @@ export function RouteThumb({ pieces }: { pieces: [number, number][][] }) {
       style={{ width: W, height: H }}
     >
       {paths ? (
-        <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route preview">
+        <svg
+          width={W}
+          height={H}
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label="Route preview"
+          className="route-draw"
+        >
           {paths.map((points, i) => (
             <polyline
               key={i}
               points={points}
+              pathLength={1}
               fill="none"
               stroke="var(--primary)"
               strokeWidth={2.5}

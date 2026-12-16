@@ -293,3 +293,49 @@ describe("Import page", () => {
     expect(screen.getByLabelText(/choose files/i)).toBeEnabled();
   });
 });
+
+describe("Import page motion", () => {
+  it("fills the progress bar file by file when the number of files is known", async () => {
+    renderClient();
+    await userEvent.upload(screen.getByLabelText(/choose files/i), [fit("a.fit"), fit("b.fit")]);
+    const bar = screen.getByRole("progressbar", { name: "Import progress" });
+    expect(bar).toHaveAttribute("aria-valuenow", "0");
+    expect(bar).toHaveAttribute("aria-valuemax", "2");
+    worker.emit({ type: "progress", processed: 1, current: "a.fit" });
+    expect(bar).toHaveAttribute("aria-valuenow", "1");
+    const fill = bar.querySelector(".progress-fill") as HTMLElement;
+    expect(fill.style.transform).toBe("scaleX(0.5)");
+  });
+
+  it("shows a moving bar with no value for a zip, whose file count is unknown", () => {
+    renderClient();
+    fireEvent.drop(screen.getByTestId("drop-zone"), {
+      dataTransfer: { files: [new File(["z"], "export.zip")] },
+    });
+    const bar = screen.getByRole("progressbar", { name: "Import progress" });
+    expect(bar).not.toHaveAttribute("aria-valuenow");
+    expect(bar.querySelector(".progress-fill")).toHaveClass("progress-indeterminate");
+  });
+
+  it("marks an imported file with a check beside the unchanged word Imported", async () => {
+    renderClient();
+    await userEvent.upload(screen.getByLabelText(/choose files/i), [fit()]);
+    worker.emit({
+      type: "result",
+      result: { file: "a.fit", status: "imported", activityId: "act-1" },
+    });
+    const row = within(screen.getByRole("list", { name: /import results/i })).getByRole("listitem");
+    expect(row).toHaveTextContent("a.fit Imported");
+    expect(row.querySelector("svg[data-result-icon]")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("marks the drop area while files are dragged over it", () => {
+    renderClient();
+    const zone = screen.getByTestId("drop-zone");
+    expect(zone).not.toHaveAttribute("data-dragging");
+    fireEvent.dragOver(zone);
+    expect(zone).toHaveAttribute("data-dragging", "true");
+    fireEvent.dragLeave(zone);
+    expect(zone).not.toHaveAttribute("data-dragging");
+  });
+});

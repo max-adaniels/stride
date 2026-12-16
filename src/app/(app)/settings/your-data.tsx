@@ -74,7 +74,7 @@ export function YourData({ userId, today }: { userId: string; today: string }) {
       ) : (
         <form
           aria-label="Delete everything"
-          className="rounded-xl border border-problem/40 bg-surface-2 p-4"
+          className="rounded-card border border-problem/40 bg-surface-2 p-4"
           onSubmit={(e) => {
             e.preventDefault();
             setError(null);

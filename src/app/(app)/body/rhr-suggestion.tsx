@@ -42,7 +42,7 @@ export function RhrSuggestion({
     return (
       <section
         aria-label="Resting heart rate suggestion"
-        className="rounded-xl border border-border bg-surface-2 p-4"
+        className="rounded-card border-card bg-surface-2 p-4"
       >
         <p role="status">Resting heart rate set to {accepted.value} bpm.</p>
         <div className="mt-3">
@@ -69,7 +69,7 @@ export function RhrSuggestion({
   return (
     <section
       aria-label="Resting heart rate suggestion"
-      className="rounded-xl border border-border bg-surface-2 p-4"
+      className="rounded-card border-card bg-surface-2 p-4"
     >
       <p className="font-semibold">Use {value} bpm as your resting heart rate?</p>
       <p className="mt-1 text-sm text-muted">
