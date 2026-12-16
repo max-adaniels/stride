@@ -1,17 +1,19 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { ThemePicker } from "@/components/theme/theme-picker";
 import { ZoneTable } from "@/components/zone-table";
 import { Button } from "@/components/ui/button";
 import { computeZones, type ZoneMethod } from "@/lib/hr-zones";
 import { resolveMaxHr } from "@/lib/profile";
 import type { Tables } from "@/lib/supabase/database.types";
+import { themeFor, type ThemeId } from "@/lib/themes";
 import { saveProfile, type SaveState } from "./actions";
 import { RecheckRuns } from "./recheck-runs";
 
 const input =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
 /** The preview only uses whole numbers inside the field limits, so half-typed values show a prompt. */
 const toInt = (v: string, min: number, max: number) => {
   const n = v.trim() === "" ? NaN : Number(v);
@@ -36,7 +38,7 @@ function Field({
       </label>
       {children}
       {error && (
-        <p className="mt-1 text-sm text-problem" role="alert">
+        <p className="field-error mt-1 text-sm text-problem" role="alert">
           {error}
         </p>
       )}
@@ -59,7 +61,7 @@ export function SettingsForm({
   const [state, formAction, pending] = useActionState<SaveState, FormData>(saveProfile, {
     status: "idle",
   });
-  const { setTheme } = useTheme();
+  const { theme: deviceTheme, setTheme } = useTheme();
   const [displayName, setDisplayName] = useState(profile?.display_name ?? "");
   const [birthYear, setBirthYear] = useState(profile?.birth_year?.toString() ?? "");
   const [maxHr, setMaxHr] = useState(profile?.max_hr?.toString() ?? "");
@@ -69,11 +71,23 @@ export function SettingsForm({
   );
   const [units, setUnits] = useState(profile?.units ?? "metric");
   const [timezone, setTimezone] = useState(profile?.timezone ?? "Africa/Johannesburg");
-  const [theme, setThemeValue] = useState(profile?.theme ?? "system");
+  const [theme, setThemeValue] = useState<ThemeId>(themeFor(profile?.theme));
+  // When this device's theme changes (the sidebar quick switch, or the cards themselves), the
+  // picker follows it, so a later Save does not write the old theme back to the profile.
+  const [seenDevice, setSeenDevice] = useState(deviceTheme);
+  if (deviceTheme !== seenDevice) {
+    setSeenDevice(deviceTheme);
+    if (deviceTheme) setThemeValue(themeFor(deviceTheme));
+  }
 
-  // Bring this device's theme in line with the saved one when Settings opens.
+  // Bring this device's theme in line with the saved one when Settings opens, once per saved
+  // value: next-themes hands out a new setTheme after every change, so without the ref a theme
+  // being previewed on the cards would snap back to the saved one.
+  const synced = useRef<string | null>(null);
   useEffect(() => {
-    if (profile?.theme) setTheme(profile.theme);
+    if (!profile?.theme || synced.current === profile.theme) return;
+    synced.current = profile.theme;
+    setTheme(profile.theme);
   }, [profile?.theme, setTheme]);
 
   const timeZones = Intl.supportedValuesOf("timeZone");
@@ -193,22 +207,15 @@ export function SettingsForm({
             ))}
           </select>
         </Field>
-        <Field id="theme" label="Theme" error={errors.theme}>
-          <select
-            id="theme"
-            name="theme"
-            className={input}
-            value={theme}
-            onChange={(e) => {
-              setThemeValue(e.target.value);
-              setTheme(e.target.value);
-            }}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </Field>
+      </div>
+
+      <div className="md:col-span-2">
+        <ThemePicker value={theme} onChange={setThemeValue} />
+        {errors.theme && (
+          <p className="field-error mt-1 text-sm text-problem" role="alert">
+            {errors.theme}
+          </p>
+        )}
       </div>
 
       <div className="md:col-span-2 md:flex md:items-center md:justify-end md:gap-4">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isActive, navItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
+import { ThemeMenu } from "@/components/theme/theme-menu";
 import { Wordmark } from "./wordmark";
 
 export function Sidebar() {
@@ -23,13 +24,15 @@ export function Sidebar() {
               title={label}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex min-h-11 items-center justify-center gap-3 rounded-[10px] px-3 text-base font-medium transition-colors hover:bg-surface-2 lg:justify-start",
+                "nav-item press relative flex min-h-11 items-center justify-center gap-3 rounded-control px-3 text-base font-medium hover:bg-surface-2 lg:justify-start",
                 active ? "text-primary" : "text-muted hover:text-ink",
               )}
             >
               {active && (
                 <span
                   aria-hidden
+                  data-nav-marker
+                  style={{ viewTransitionName: "nav-marker" }}
                   className="absolute inset-y-2 -left-2 w-[3px] rounded-r bg-primary lg:-left-3"
                 />
               )}
@@ -39,6 +42,9 @@ export function Sidebar() {
           );
         })}
       </nav>
+      <div className="mt-auto px-2 pb-4 lg:px-3">
+        <ThemeMenu />
+      </div>
     </aside>
   );
 }

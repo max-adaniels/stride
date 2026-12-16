@@ -7,9 +7,8 @@ import { formatDistanceKm } from "@/lib/format";
 import { OverlayChart } from "./overlay-chart";
 
 const input =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
-const card =
-  "rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
+const card = "card p-4 md:p-6";
 
 const ERROR: Record<NonNullable<ComparePageData["error"]>, string> = {
   not_found: "That run could not be found.",

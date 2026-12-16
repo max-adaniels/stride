@@ -65,7 +65,7 @@ function Unconfirmed({ email }: { email: string }) {
     status: "idle",
   });
   return (
-    <form action={formAction} className="mt-4 rounded-[10px] border border-border p-3 text-left">
+    <form action={formAction} className="mt-4 rounded-control border border-border p-3 text-left">
       <p role="alert" className="text-sm">
         Confirm your email first. Check your inbox for the link.
       </p>

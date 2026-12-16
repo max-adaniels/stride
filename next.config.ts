@@ -13,6 +13,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   // No "X-Powered-By: Next.js": it only tells a scanner which framework to probe.
   poweredByHeader: false,
+  // Page changes animate through React's <ViewTransition> (themed in globals.css).
+  experimental: { viewTransition: true },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

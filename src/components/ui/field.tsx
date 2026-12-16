@@ -1,6 +1,6 @@
 /** Text input styling shared by forms. */
 export const inputClass =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
 
 /** A labelled form field with its error under it. */
 export function Field({
@@ -21,7 +21,7 @@ export function Field({
       </label>
       {children}
       {error && (
-        <p id={`${id}-error`} className="mt-1 text-sm text-problem" role="alert">
+        <p id={`${id}-error`} className="field-error mt-1 text-sm text-problem" role="alert">
           {error}
         </p>
       )}

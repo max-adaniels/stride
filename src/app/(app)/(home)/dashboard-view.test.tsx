@@ -40,12 +40,15 @@ describe("DashboardView", () => {
     render(<DashboardView data={data} />);
     const week = screen.getByRole("region", { name: "This week" });
     // The chart's hidden table repeats the number, so look only at the stat.
-    expect(within(week).getByText("10.0 km", { selector: "dd" })).toBeInTheDocument();
-    expect(within(week).getByText("Last week 4.0 km")).toBeInTheDocument();
+    expect(within(week).getByText("10.0 km", { selector: "dd > .count-up" })).toBeInTheDocument();
+    // "Last week" and its value are one line of text; the value is kept from breaking inside.
+    const lastWeek = (text: string) =>
+      within(week).getByText((_, el) => el?.tagName === "DD" && el.textContent === text);
+    expect(lastWeek("Last week 4.0 km")).toBeInTheDocument();
     expect(within(week).getByText("1:01:40")).toBeInTheDocument();
-    expect(within(week).getByText("Last week 25:00")).toBeInTheDocument();
+    expect(lastWeek("Last week 25:00")).toBeInTheDocument();
     expect(within(week).getByText("2")).toBeInTheDocument();
-    expect(within(week).getByText("Last week 1")).toBeInTheDocument();
+    expect(lastWeek("Last week 1")).toBeInTheDocument();
     expect(within(week).getByRole("link", { name: "See all trends" })).toHaveAttribute(
       "href",
       "/trends",

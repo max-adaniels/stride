@@ -13,23 +13,30 @@
 - Plain words; no jargon without a short explanation ("aerobic drift: your heart rate rose while your pace stayed the same").
 - No medical claims, no shaming, no exclamation marks except for personal bests.
 
-## 2. Colour (light theme default, dark theme provided)
+## 2. Colour: five themes
 
-| Token           | Light   | Dark    | Use                                         |
-| --------------- | ------- | ------- | ------------------------------------------- |
-| `bg`            | #F6F4EF | #101418 | Page background                             |
-| `surface`       | #FFFFFF | #181D23 | Cards, panels, inputs                       |
-| `surface-2`     | #EEEBE3 | #212830 | Table stripes, subtle blocks                |
-| `border`        | #E3DFD5 | #2D353F | Dividers, card borders                      |
-| `ink`           | #16191D | #F1F3F5 | Main text                                   |
-| `muted`         | #5B6470 | #A3ACB7 | Secondary text, labels                      |
-| `primary`       | #0B6E69 | #4FC3BA | Buttons, links, active nav, chart main line |
-| `primary-hover` | #09564F | #7AD6CE | Hover and pressed                           |
-| `on-primary`    | #FFFFFF | #0B1F1E | Text on primary                             |
-| `strength`      | #2F7D4F | #6CC48F | "Strength" findings                         |
-| `ok`            | #2A5DA8 | #7FA9E6 | "OK" and info                               |
-| `watch`         | #B26A00 | #E5A650 | "Watch" findings                            |
-| `problem`       | #B3261E | #F2877F | "Problem" findings, destructive actions     |
+Stride has five themes, chosen in Settings (cards with a live preview) or from the Theme quick switch at the foot of the sidebar. The choice is saved to the profile (`theme` column) and follows the account to every device. Stored values: `system`, `light`, `dark` (all three are Calm), `track`, `night`, `race`, `trail`.
+
+Every theme sets the same tokens on `html[data-theme]` (`src/app/globals.css`). Components only ever use the tokens, never raw colours.
+
+| Token           | Calm light | Calm dark | Track   | Night run | Race day | Trail   | Use                                         |
+| --------------- | ---------- | --------- | ------- | --------- | -------- | ------- | ------------------------------------------- |
+| mode            | light      | dark      | dark    | dark      | light    | light   | Map style and phone status bar              |
+| `bg`            | #F6F4EF    | #101418   | #2A120D | #0B1426   | #F4F4F1  | #E7E9E1 | Page background                             |
+| `surface`       | #FFFFFF    | #181D23   | #3A1B14 | #111D33   | #FFFFFF  | #F6F7F2 | Cards, panels, inputs                       |
+| `surface-2`     | #EEEBE3    | #212830   | #4A241B | #18263F   | #ECECE8  | #DCE0D3 | Table stripes, subtle blocks, skeletons     |
+| `border`        | #E3DFD5    | #2D353F   | #6B3628 | #263756   | #000000  | #B9C0AE | Dividers, card borders                      |
+| `ink`           | #16191D    | #F1F3F5   | #FFF4EE | #EEF2FA   | #000000  | #1C2419 | Main text                                   |
+| `muted`         | #5B6470    | #A3ACB7   | #E0B9AA | #9AA8C2   | #4A4A4A  | #4E5A48 | Secondary text, labels                      |
+| `primary`       | #0B6E69    | #4FC3BA   | #F6E7DA | #FF7A1A   | #C8201A  | #3E6B2F | Buttons, links, active nav, chart main line |
+| `primary-hover` | #09564F    | #7AD6CE   | #FFFFFF | #FF9A4D   | #A01914  | #2F5323 | Hover and pressed                           |
+| `on-primary`    | #FFFFFF    | #0B1F1E   | #2A120D | #1A0B00   | #FFFFFF  | #FFFFFF | Text on primary                             |
+| `strength`      | #2A7247    | #6CC48F   | #7FD39C | #6CC48F   | #2A6F45  | #2F6B3F | "Strength" findings                         |
+| `ok`            | #2A5DA8    | #7FA9E6   | #9DBDF0 | #7FA9E6   | #2A5DA8  | #2A5DA8 | "OK" and info                               |
+| `watch`         | #955900    | #E5A650   | #F2B65E | #E5A650   | #8F5300  | #8F5300 | "Watch" findings                            |
+| `problem`       | #B3261E    | #F2877F   | #FF9A8F | #F2877F   | #B3261E  | #A8261E | "Problem" findings, destructive actions     |
+
+Calm light's `strength` and `watch` were darkened (from #2F7D4F and #B26A00) so they reach 4.5:1 on `surface-2` and `bg`. A unit test (`src/app/globals-css.test.ts`) checks every theme: text, muted text and the four finding colours reach 4.5:1 on `bg`, `surface` and `surface-2`; `primary` reaches 3:1; `on-primary` reaches 4.5:1 on `primary`.
 
 Rules
 
@@ -42,19 +49,52 @@ Rules
 
 ## 3. Typography
 
-- **Headings:** Manrope (self-hosted through `next/font`), weights 700 and 800.
-- **Body and UI:** Inter, weights 400, 500, 600.
-- **Numbers:** Inter with `font-variant-numeric: tabular-nums` everywhere pace, time and distance appear, so columns align.
-- Scale (px, desktop / mobile): Display stat 40 / 32 (Manrope 800); H1 28 / 24; H2 22 / 20; H3 18 / 17; Body 16 / 16; Small 14 / 14; Caption 12 / 12 (only for chart axes and legends).
+- **Body and UI:** Inter, weights 400, 500, 600, in every theme, at the same size and line height.
+- **Headings and big numbers** follow the theme (tokens `--font-heading-src`, `--font-display-src`, `--heading-weight`, `--display-weight`, `--heading-stretch`, `--heading-tracking`, `--display-scale`):
+
+| Theme     | Headings                            | Big numbers (`font-display`)     |
+| --------- | ----------------------------------- | -------------------------------- |
+| Calm      | Manrope 700                         | Manrope 800                      |
+| Track     | Archivo expanded (width 125%) 800   | Archivo expanded 800             |
+| Night run | Manrope 800, letter-spacing 0.02em  | Manrope 800                      |
+| Race day  | Archivo condensed (width 62.5%) 900 | Archivo condensed 900, 1.5x size |
+| Trail     | Manrope 700                         | Manrope 700                      |
+
+- Manrope, Inter and Archivo (variable, width axis; OFL licence beside the font file) are self-hosted through `next/font`. Archivo is not preloaded: only Track and Race day use it.
+- **Numbers:** `font-variant-numeric: tabular-nums` everywhere pace, time and distance appear, so columns align. One big number per screen uses `font-display`.
+- Scale (px, desktop / mobile): Display stat 40 / 32 (times the theme's display scale); H1 28 / 24; H2 22 / 20; H3 18 / 17; Body 16 / 16; Small 14 / 14; Caption 12 / 12 (only for chart axes and legends).
 - Line height 1.5 for body, 1.2 for headings and stats.
 - Pace format `5:42 /km`; time `1:02:15` or `42:10`; distance `8.43 km` (two decimals); heart rate `152 bpm`; cadence `168 spm`.
 
-## 4. Spacing and layout
+## 4. Spacing, shape and layout
 
 - 4 px base unit; common steps 4, 8, 12, 16, 24, 32, 48.
 - Desktop: left sidebar 240 px, content max width 1120 px, 12-column grid, 24 px gutters. Tablet: sidebar collapses to icons (72 px). Phone: single column, 16 px side margins, bottom tab bar (64 px, safe-area aware).
-- Cards: `surface`, 1 px `border`, radius 12 px, padding 16 px (phone) / 24 px (desktop), no heavy shadows (only `0 1px 2px rgba(0,0,0,0.06)`).
+- Cards (`.card`): `surface`, padding 16 px (phone) / 24 px (desktop). Radius, border and shadow come from the theme (`--r-card`, `--r-control`, `--card-border`, `--card-shadow` and their hover values):
+
+| Theme     | Card / control radius | Card border                                 | Shadow                             |
+| --------- | --------------------- | ------------------------------------------- | ---------------------------------- |
+| Calm      | 12 / 10 px            | 1 px `border`                               | `0 1px 2px` at 6%                  |
+| Track     | 4 / 999 px (pills)    | 2 px dashed (a lane line)                   | none                               |
+| Night run | 16 / 10 px            | 1 px `border`, 1 px silver highlight on top | none; soft `primary` glow on hover |
+| Race day  | 2 / 2 px              | 2 px solid black                            | `4px 4px 0` black, offset          |
+| Trail     | 20 / 14 px            | 1 px `border`                               | `0 2px 8px` of `ink` at 8%         |
+
+- Use `rounded-card` / `rounded-control` and `border-card`, never fixed radii, so every theme reshapes the same component.
 - Section spacing 32 px between cards on desktop, 24 px on phone.
+
+## Motion
+
+One motion system for the whole app, defined once in `globals.css`:
+
+- **Tokens:** `--ease-out` cubic-bezier(0.16, 1, 0.3, 1); `--ease-in` for exits; `--ease-spring` (a `linear()` spring with a small overshoot); `--dur-fast` 120 ms (press, hover), `--dur-base` 220 ms (open, close, state change), `--dur-slow` 450 ms (page, reveal). Exits are about 30% faster than entrances.
+- **What moves:** only `transform`, `opacity`, `clip-path` and `filter` (plus `grid-template-rows` for disclosures). Nothing animates layout, and no animation blocks input.
+- **Page changes:** React's `<ViewTransition>` around the app content (`src/components/view-transition.tsx` picks the export Next's React provides). Each theme has its own: Calm fade and rise, Track lane sweep, Night run headlamp from the tapped link, Race day finish tape, Trail soft rise with a blur clearing. An activity's card grows into its page header (`share="activity-morph"`).
+- **Theme change:** a circle grows from the tapped point over 600 ms (`withViewTransition` in `src/lib/motion.ts`, `html[data-vt="theme"]`).
+- **Shared classes:** `.press` (buttons), `.lift` (cards, pointer devices only), `.enter` (fade and 12 px rise), `.stagger` with `--i` from `step(i)` (40 ms apart, first twelve), `.reveal` (scroll-driven where supported, a timed rise in Firefox), `.skeleton` (shimmer), `.count-up` (race-clock numbers that keep their final text for screen readers).
+- **Data:** routes draw from start to finish (map 1.2 s, thumbnails on first view and hover), charts draw in over 600 ms, the zone bar fills from the left, privacy-zone circles grow from their centre.
+- **Loops:** only the streak flame flicker and the sign-in backdrop drift; browsers pause both in hidden tabs.
+- **Reduced motion:** with Reduce Motion on, every one of the above is an instant cut: no view transitions, no count-ups, no loops, routes and charts drawn complete. An e2e test checks that no animations run.
 
 ## 5. Components
 

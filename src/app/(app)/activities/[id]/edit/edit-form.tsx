@@ -8,7 +8,7 @@ import type { FormState } from "../../new/actions";
 import { saveActivityEdit } from "./actions";
 
 const input =
-  "mt-1 h-11 w-full rounded-[10px] border border-border bg-surface px-3 text-base text-ink";
+  "field-input mt-1 h-11 w-full rounded-control border border-border bg-surface px-3 text-base text-ink";
 
 type EditableActivity = {
   id: string;

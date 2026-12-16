@@ -20,12 +20,17 @@ export function TabBar() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium",
+              "nav-item relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium",
               active ? "text-primary" : "text-muted",
             )}
           >
             {active && (
-              <span aria-hidden className="absolute inset-x-3 top-0 h-[3px] rounded-b bg-primary" />
+              <span
+                aria-hidden
+                data-nav-marker
+                style={{ viewTransitionName: "tab-marker" }}
+                className="absolute inset-x-3 top-0 h-[3px] rounded-b bg-primary"
+              />
             )}
             <Icon aria-hidden size={24} strokeWidth={1.75} />
             <span className="truncate">{label}</span>

@@ -1,9 +1,16 @@
+"use client";
+
+import { usePrefersReducedMotion } from "@/lib/motion";
 import type { FlameSize } from "@/lib/trends/streak";
 
 const HEIGHT: Record<Exclude<FlameSize, "none">, number> = { small: 20, medium: 28, large: 36 };
 
-/** A decorative flame that grows with this week's runs; the run count is always in text beside it. */
+/**
+ * A decorative flame that grows with this week's runs; the run count is always in text beside it.
+ * It grows in once, then flickers slowly; under Reduce Motion it stays still.
+ */
 export function StreakFlame({ size }: { size: FlameSize }) {
+  const reduced = usePrefersReducedMotion();
   if (size === "none") return null;
   const h = HEIGHT[size];
   return (
@@ -14,7 +21,7 @@ export function StreakFlame({ size }: { size: FlameSize }) {
       viewBox="0 0 24 32"
       width={(h * 24) / 32}
       height={h}
-      className="shrink-0 text-watch"
+      className={`shrink-0 text-watch${reduced ? "" : " flame-grow flicker"}`}
     >
       <path
         fill="currentColor"

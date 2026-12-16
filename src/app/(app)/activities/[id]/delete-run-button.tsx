@@ -35,7 +35,7 @@ export function DeleteRunButton({ id }: { id: string }) {
     <div
       role="group"
       aria-label="Delete this run"
-      className="w-full rounded-xl border border-problem/40 bg-surface-2 p-3"
+      className="enter w-full rounded-card border border-problem/40 bg-surface-2 p-3"
     >
       <p className="text-sm">
         Delete this run? This removes the run, its analysis and its original file. It cannot be

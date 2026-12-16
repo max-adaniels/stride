@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ViewTransition } from "@/components/view-transition";
 import { Button } from "@/components/ui/button";
 import { getActivityDetail, zonesForProfile } from "@/lib/activities/detail";
 import { ENGINE_VERSION } from "@/lib/analysis/config";
@@ -93,13 +94,16 @@ export default async function ActivityPage({
     <HoverProvider>
       <div className="space-y-6 md:space-y-8">
         <header className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="text-2xl md:text-[28px]">{a.name}</h1>
-            <p className="tnum mt-1 text-sm text-muted">
-              {formatLocalDateTime(a.started_at, a.utc_offset_min, a.timezone)}
-              {a.run_type && <span className="capitalize"> · {a.run_type}</span>}
-            </p>
-          </div>
+          {/* The list row or the dashboard's last-run card grows into this block. */}
+          <ViewTransition name={`activity-${a.id}`} default="none" share="activity-morph">
+            <div className="min-w-0">
+              <h1 className="text-2xl md:text-[28px]">{a.name}</h1>
+              <p className="tnum mt-1 text-sm text-muted">
+                {formatLocalDateTime(a.started_at, a.utc_offset_min, a.timezone)}
+                {a.run_type && <span className="capitalize"> · {a.run_type}</span>}
+              </p>
+            </div>
+          </ViewTransition>
           <div className="flex flex-wrap gap-2">
             <Button asChild variant="secondary">
               <Link href={`/compare?a=${a.id}`}>Compare with another run</Link>
@@ -113,17 +117,26 @@ export default async function ActivityPage({
 
         <section aria-label="Headline stats">
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Distance" value={formatDistanceKm(a.distance_m)} />
-            <StatTile label="Moving time" value={formatDuration(a.moving_s)} />
-            <StatTile label="Average pace" value={formatPace(a.avg_pace_s_per_km)} />
+            <StatTile
+              label="Distance"
+              value={formatDistanceKm(a.distance_m)}
+              count={{ value: a.distance_m, format: "km2" }}
+            />
+            <StatTile
+              label="Moving time"
+              value={formatDuration(a.moving_s)}
+              count={{ value: a.moving_s, format: "duration" }}
+            />
+            <StatTile
+              label="Average pace"
+              value={formatPace(a.avg_pace_s_per_km)}
+              count={{ value: a.avg_pace_s_per_km, format: "pace" }}
+            />
             <StatTile label="Average heart rate" value={formatHr(a.avg_hr)} />
           </dl>
         </section>
 
-        <section
-          aria-label="More stats"
-          className="rounded-xl border border-border bg-surface px-4 py-3 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:px-6 md:py-4"
-        >
+        <section aria-label="More stats" className="card px-4 py-3 md:px-6 md:py-4">
           {/* items-end keeps values on one line per row when a label wraps. */}
           <dl className="grid grid-cols-3 items-end gap-x-4 gap-y-3 md:gap-x-6 lg:grid-cols-5">
             <SmallStat label="Max heart rate" value={formatHr(a.max_hr)} />
@@ -138,9 +151,7 @@ export default async function ActivityPage({
         <div className="grid gap-6 md:gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8 lg:col-start-1 lg:row-start-1">
             {manual ? (
-              <p className="rounded-xl border border-border bg-surface p-4 text-muted">
-                Manual run: no map or charts
-              </p>
+              <p className="card p-4 text-muted">Manual run: no map or charts</p>
             ) : (
               <>
                 <RouteMap

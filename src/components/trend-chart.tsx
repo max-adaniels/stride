@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { formatHr, formatPace } from "@/lib/format";
+import { drawIn, usePrefersReducedMotion } from "@/lib/motion";
 import {
   Bar,
   BarChart,
@@ -82,6 +83,7 @@ export function TrendChart({
   overlay?: TrendSeries & { format: ChartFormat };
 }) {
   const descId = useId();
+  const reduced = usePrefersReducedMotion();
   const format = FORMATS[formatName];
   const overlayFormat = overlay ? FORMATS[overlay.format] : null;
   const keyed = overlay ? [...series, overlay] : series;
@@ -121,7 +123,7 @@ export function TrendChart({
   );
 
   return (
-    <figure className="rounded-xl border border-border bg-surface p-4">
+    <figure className="card p-4">
       <figcaption className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <Heading className="text-lg">{title}</Heading>
         {keyed.length > 1 && (
@@ -157,7 +159,7 @@ export function TrendChart({
                       strokeWidth={2}
                       dot={{ r: 2.5, fill: s.colour }}
                       connectNulls
-                      isAnimationActive={false}
+                      {...drawIn(reduced)}
                     />
                   ))}
                 </LineChart>
@@ -179,7 +181,7 @@ export function TrendChart({
                       dataKey={s.key}
                       fill={s.colour}
                       radius={[4, 4, 0, 0]}
-                      isAnimationActive={false}
+                      {...drawIn(reduced)}
                     />
                   ))}
                   <Line
@@ -190,7 +192,7 @@ export function TrendChart({
                     strokeWidth={2}
                     dot={{ r: 2.5, fill: overlay.colour }}
                     connectNulls
-                    isAnimationActive={false}
+                    {...drawIn(reduced)}
                   />
                 </ComposedChart>
               ) : (
@@ -203,7 +205,7 @@ export function TrendChart({
                       stackId={kind === "stacked" ? "a" : undefined}
                       fill={s.colour}
                       radius={kind === "stacked" ? 0 : [4, 4, 0, 0]}
-                      isAnimationActive={false}
+                      {...drawIn(reduced)}
                     >
                       {highlightLast &&
                         rows.map((r, i) => (

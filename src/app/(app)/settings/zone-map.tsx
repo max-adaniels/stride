@@ -5,6 +5,8 @@ import { useTheme } from "next-themes";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { PrivacyZone } from "@/lib/map/privacy";
 import { mapStyle } from "@/lib/map/style";
+import { animateFrames, prefersReducedMotion } from "@/lib/motion";
+import { isDarkTheme } from "@/lib/themes";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- MapLibre is loaded on demand, so its types are kept loose here. */
 
@@ -29,10 +31,11 @@ function circle(lat: number, lng: number, radiusM: number, kind: "zone" | "draft
   };
 }
 
-function circles(zones: PrivacyZone[], draft: Draft | null) {
-  const features = zones.map((z) => circle(z.lat, z.lng, z.radiusM, "zone"));
+/** Zones and the draft as circles; `scale` below 1 shrinks each around its centre (grow-in). */
+export function circles(zones: PrivacyZone[], draft: Draft | null, scale = 1) {
+  const features = zones.map((z) => circle(z.lat, z.lng, z.radiusM * scale, "zone"));
   if (draft && Math.abs(draft.lat) <= 90 && Math.abs(draft.lng) <= 180 && draft.radiusM > 0)
-    features.push(circle(draft.lat, draft.lng, draft.radiusM, "draft"));
+    features.push(circle(draft.lat, draft.lng, draft.radiusM * scale, "draft"));
   return { type: "FeatureCollection" as const, features };
 }
 
@@ -55,15 +58,16 @@ export function ZoneMap({
   const mapRef = useRef<any>(null);
   const readyRef = useRef(false);
   const onPickRef = useRef(onPick);
-  const dataRef = useRef(circles(zones, draft));
+  const inputRef = useRef({ zones, draft });
+  const stopGrow = useRef<(() => void) | null>(null);
   // Map event handlers read the latest values through refs; update them after each render,
   // before the effects below run.
   useLayoutEffect(() => {
     onPickRef.current = onPick;
-    dataRef.current = circles(zones, draft);
+    inputRef.current = { zones, draft };
   });
   const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const dark = isDarkTheme(resolvedTheme);
 
   useEffect(() => {
     if (!container.current) return;
@@ -90,7 +94,15 @@ export function ZoneMap({
       map.on("click", (e: any) => onPickRef.current(e.lngLat.lat, e.lngLat.lng));
       map.on("load", () => {
         if (cancelled) return;
-        map.addSource("zones", { type: "geojson", data: dataRef.current });
+        // Zones grow from their centres when the map opens; under Reduce Motion they are drawn whole.
+        const grow = !prefersReducedMotion();
+        const { zones: z, draft: d } = inputRef.current;
+        map.addSource("zones", { type: "geojson", data: circles(z, d, grow ? 0 : 1) });
+        if (grow)
+          stopGrow.current = animateFrames(500, (p) => {
+            const latest = inputRef.current;
+            map.getSource("zones")?.setData(circles(latest.zones, latest.draft, p));
+          });
         map.addLayer({
           id: "zones-fill",
           type: "fill",
@@ -114,6 +126,8 @@ export function ZoneMap({
     })();
     return () => {
       cancelled = true;
+      stopGrow.current?.();
+      stopGrow.current = null;
       readyRef.current = false;
       mapRef.current?.remove();
       mapRef.current = null;
@@ -123,7 +137,11 @@ export function ZoneMap({
   }, [dark]);
 
   useEffect(() => {
-    if (readyRef.current) mapRef.current?.getSource("zones")?.setData(circles(zones, draft));
+    if (!readyRef.current) return;
+    // A change while the zones are still growing shows them whole at once.
+    stopGrow.current?.();
+    stopGrow.current = null;
+    mapRef.current?.getSource("zones")?.setData(circles(zones, draft));
   }, [zones, draft]);
 
   return (
@@ -131,7 +149,7 @@ export function ZoneMap({
       ref={container}
       role="region"
       aria-label="Map for placing a privacy zone"
-      className="h-64 w-full overflow-hidden rounded-xl border border-border md:h-80"
+      className="h-64 w-full overflow-hidden rounded-card border-card md:h-80"
     />
   );
 }

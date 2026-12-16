@@ -84,6 +84,20 @@ describe("collapsible tables", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
     expect(body).not.toBeVisible();
   });
+
+  it("opens and closes by animating the body's grid row between 0fr and 1fr", () => {
+    render(<LapsTable laps={[lap(0)]} />);
+    const button = toggle(/^Laps/);
+    const rows = document.getElementById(button.getAttribute("aria-controls")!)!.parentElement!;
+    expect(rows).toHaveClass("grid");
+    expect(rows.style.gridTemplateRows).toBe("0fr");
+    fireEvent.click(button);
+    expect(rows.style.gridTemplateRows).toBe("1fr");
+    // The chevron turns from the button's aria-expanded, not from a class set by script.
+    const chevron = button.querySelector("svg")!;
+    expect(chevron.getAttribute("class")).toContain("group-aria-expanded/disclosure:rotate-180");
+    expect(chevron.getAttribute("class")).not.toMatch(/(^| )rotate-180/);
+  });
 });
 
 describe("collapsible table details", () => {

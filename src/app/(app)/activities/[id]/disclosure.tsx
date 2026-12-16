@@ -33,7 +33,7 @@ export function Disclosure({
     setOpen(!open);
   };
   return (
-    <section className="overflow-hidden rounded-xl border border-border bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.06)]">
+    <section className="card overflow-hidden">
       <h2 className="text-xl md:text-[22px]">
         <button
           type="button"
@@ -41,7 +41,7 @@ export function Disclosure({
           aria-controls={bodyId}
           aria-describedby={summaryId}
           onClick={toggle}
-          className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-primary md:px-6"
+          className="group/disclosure flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left hover:bg-surface-2 focus-visible:outline focus-visible:outline-[3px] focus-visible:-outline-offset-[3px] focus-visible:outline-primary md:px-6"
         >
           <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <span>{heading}</span>
@@ -57,12 +57,23 @@ export function Disclosure({
             aria-hidden
             size={20}
             strokeWidth={1.75}
-            className={`shrink-0 text-muted motion-safe:transition-transform ${open ? "rotate-180" : ""}`}
+            className="shrink-0 text-muted transition-transform duration-[var(--dur-base)] ease-[var(--ease-out)] group-aria-expanded/disclosure:rotate-180"
           />
         </button>
       </h2>
-      <div id={bodyId} hidden={!open} className="border-t border-border">
-        {children}
+      {/* The row grows from 0fr to 1fr; the body is hidden for real once it has closed. */}
+      <div
+        className="disclosure-rows grid"
+        data-open={open}
+        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+      >
+        <div
+          id={bodyId}
+          className="disclosure-body min-h-0 overflow-hidden"
+          style={{ visibility: open ? "visible" : "hidden" }}
+        >
+          <div className="border-t border-border">{children}</div>
+        </div>
       </div>
     </section>
   );

@@ -228,3 +228,24 @@ describe("CoachingPanel check states", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });
+
+describe("CoachingPanel reveal", () => {
+  it("reveals each finding in turn, behind a bar in its kind's colour", () => {
+    renderPanel({
+      findings: [
+        finding({ rule_code: "H2", kind: "problem", title: "One", priority: 10 }),
+        finding({ rule_code: "P2", kind: "watch", title: "Two", priority: 20 }),
+        finding({ rule_code: "S1", kind: "strength", title: "Three", priority: 5 }),
+      ],
+    });
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(3);
+    items.forEach((li, i) => {
+      expect(li).toHaveClass("reveal");
+      expect(li.style.getPropertyValue("--i")).toBe(String(i));
+    });
+    const bar = items[0].querySelector("[data-finding-bar]");
+    expect(bar).toHaveAttribute("aria-hidden", "true");
+    expect(bar).toHaveClass("text-problem");
+  });
+});

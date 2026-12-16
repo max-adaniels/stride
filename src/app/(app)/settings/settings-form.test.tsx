@@ -6,6 +6,19 @@ import type { Tables } from "@/lib/supabase/database.types";
 const saveProfile = vi.fn();
 vi.mock("./actions", () => ({ saveProfile: (...a: unknown[]) => saveProfile(...a) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+// Like next-themes, setTheme is a new function after every change of theme.
+const themeCalls = vi.hoisted(() => [] as string[]);
+// The theme this device shows, as next-themes reports it (the quick switch changes it).
+const device = vi.hoisted(() => ({ theme: undefined as string | undefined }));
+vi.mock("next-themes", () => ({
+  useTheme: () => ({
+    theme: device.theme,
+    resolvedTheme: "light",
+    setTheme: (t: string) => {
+      themeCalls.push(t);
+    },
+  }),
+}));
 
 import { SettingsForm } from "./settings-form";
 
@@ -180,5 +193,39 @@ describe("SettingsForm errors", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Too many attempts. Try again in a few minutes.",
     );
+  });
+
+  it("keeps a theme chosen on the cards instead of snapping back to the saved one", async () => {
+    themeCalls.length = 0;
+    render(<SettingsForm profile={profile({ theme: "trail" })} now={NOW} />);
+    expect(themeCalls).toEqual(["trail"]);
+    await userEvent.click(screen.getByRole("radio", { name: "Race day" }));
+    await userEvent.type(screen.getByLabelText("Display name"), "Sam");
+    expect(themeCalls.at(-1)).toBe("race");
+    expect(themeCalls.filter((t) => t === "trail")).toHaveLength(1);
+  });
+
+  it("saves the theme chosen on the picker cards", async () => {
+    saveProfile.mockReset().mockResolvedValue({ status: "saved", recheck: false });
+    render(<SettingsForm profile={profile({ theme: "dark" })} now={NOW} />);
+    expect(screen.getByRole("radio", { name: "Calm" })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: "Race day" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveProfile).toHaveBeenCalled());
+    const data = saveProfile.mock.calls[0][1] as FormData;
+    expect(data.get("theme")).toBe("race");
+  });
+
+  it("follows the quick switch, so saving other fields does not write the old theme back", async () => {
+    saveProfile.mockReset().mockResolvedValue({ status: "saved", recheck: false });
+    device.theme = "trail";
+    const { rerender } = render(<SettingsForm profile={profile({ theme: "trail" })} now={NOW} />);
+    device.theme = "night"; // chosen from the sidebar while Settings is open
+    rerender(<SettingsForm profile={profile({ theme: "trail" })} now={NOW} />);
+    expect(screen.getByRole("radio", { name: "Night run" })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saveProfile).toHaveBeenCalled());
+    expect((saveProfile.mock.calls[0][1] as FormData).get("theme")).toBe("night");
+    device.theme = undefined;
   });
 });

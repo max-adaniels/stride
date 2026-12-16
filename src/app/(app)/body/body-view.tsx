@@ -9,8 +9,7 @@ import { EntriesTable } from "./entries-table";
 import { MeasurementForm } from "./measurement-form";
 import { RhrSuggestion } from "./rhr-suggestion";
 
-const CARD =
-  "rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6";
+const CARD = "card p-4 md:p-6";
 
 const OVER: Record<RangeKey, string> = {
   "4w": "over 4 weeks",
@@ -72,7 +71,7 @@ export function BodyView({ data }: { data: BodyViewData }) {
     series.rows[0].date.slice(0, 4) !== series.rows.at(-1)!.date.slice(0, 4);
 
   return (
-    <div className="space-y-6">
+    <div className="enter space-y-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="text-2xl md:text-[28px]">Body</h1>
         <Link href="/settings" className="text-sm font-semibold text-primary hover:underline">

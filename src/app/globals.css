@@ -1,8 +1,35 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, [data-theme="track"], [data-theme="track"] *, [data-theme="night"], [data-theme="night"] *));
 
-:root {
+/* ---------------------------------------------------------------------------------------------
+   Themes. Calm (light) is :root; every other theme is a block keyed by html[data-theme].
+   Each block sets colour, type, shape and depth. Contrast is checked by globals-css.test.ts.
+   --------------------------------------------------------------------------------------------- */
+
+/* Calm's type and shapes are every theme's starting point; each theme block below overrides them.
+   Matching [data-theme] too means a preview card with its own data-theme starts from here. */
+:root,
+[data-theme] {
+  --font-heading-src: var(--font-manrope), system-ui, sans-serif;
+  --font-display-src: var(--font-manrope), system-ui, sans-serif;
+  --heading-weight: 700;
+  --display-weight: 800;
+  --heading-stretch: 100%;
+  --heading-tracking: -0.01em;
+  --display-scale: 1;
+  --r-card: 12px;
+  --r-control: 10px;
+  --card-border: 1px solid var(--border);
+  --card-border-hover: 1px solid color-mix(in srgb, var(--border) 40%, var(--muted));
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  --card-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 20px -6px rgb(22 25 29 / 0.14);
+  --lift-x: 0px;
+  --lift-y: -2px;
+}
+
+:root,
+[data-theme="light"] {
   --bg: #f6f4ef;
   --surface: #ffffff;
   --surface-2: #eeebe3;
@@ -12,14 +39,38 @@
   --primary: #0b6e69;
   --primary-hover: #09564f;
   --on-primary: #ffffff;
-  --strength: #2f7d4f;
+  /* Darkened from #2f7d4f and #b26a00 so findings reach 4.5:1 on surface-2 as well. */
+  --strength: #2a7247;
   --ok: #2a5da8;
-  --watch: #b26a00;
+  --watch: #955900;
   --problem: #b3261e;
   color-scheme: light;
 }
 
-.dark {
+/* Motion tokens: one system for the whole app. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: linear(
+    0,
+    0.157 3.4%,
+    0.488 8.1%,
+    0.82 13.7%,
+    0.99 18.6%,
+    1.06 23.3%,
+    1.075 27.4%,
+    1.062 31.9%,
+    1.015 41.3%,
+    0.997 50%,
+    0.996 60%,
+    1
+  );
+  --dur-fast: 120ms;
+  --dur-base: 220ms;
+  --dur-slow: 450ms;
+}
+
+[data-theme="dark"] {
   --bg: #101418;
   --surface: #181d23;
   --surface-2: #212830;
@@ -34,6 +85,124 @@
   --watch: #e5a650;
   --problem: #f2877f;
   color-scheme: dark;
+  --card-border-hover: 1px solid #3d4855;
+  --card-shadow-hover: 0 1px 2px rgb(0 0 0 / 0.2), 0 10px 24px -8px rgb(0 0 0 / 0.5);
+}
+
+/* Track: rubber track, chalk lane lines. Wide Archivo, pill controls, dashed lane-line cards. */
+[data-theme="track"] {
+  --bg: #2a120d;
+  --surface: #3a1b14;
+  --surface-2: #4a241b;
+  --border: #6b3628;
+  --ink: #fff4ee;
+  --muted: #e0b9aa;
+  --primary: #f6e7da;
+  --primary-hover: #ffffff;
+  --on-primary: #2a120d;
+  --strength: #7fd39c;
+  --ok: #9dbdf0;
+  --watch: #f2b65e;
+  --problem: #ff9a8f;
+  color-scheme: dark;
+  --font-heading-src: var(--font-archivo), var(--font-manrope), system-ui, sans-serif;
+  --font-display-src: var(--font-archivo), var(--font-manrope), system-ui, sans-serif;
+  --heading-weight: 800;
+  --display-weight: 800;
+  --heading-stretch: 125%;
+  --heading-tracking: 0;
+  --r-card: 4px;
+  --r-control: 999px;
+  --card-border: 2px dashed var(--border);
+  --card-border-hover: 2px dashed #a0604c;
+  --card-shadow: none;
+  --card-shadow-hover: none;
+}
+
+/* Night run: midnight, safety orange, reflective silver. */
+[data-theme="night"] {
+  --bg: #0b1426;
+  --surface: #111d33;
+  --surface-2: #18263f;
+  --border: #263756;
+  --ink: #eef2fa;
+  --muted: #9aa8c2;
+  --primary: #ff7a1a;
+  --primary-hover: #ff9a4d;
+  --on-primary: #1a0b00;
+  --strength: #6cc48f;
+  --ok: #7fa9e6;
+  --watch: #e5a650;
+  --problem: #f2877f;
+  color-scheme: dark;
+  --heading-weight: 800;
+  --heading-tracking: 0.02em;
+  --r-card: 16px;
+  --r-control: 10px;
+  --card-border: 1px solid var(--border);
+  --card-border-hover: 1px solid #34496f;
+  --card-shadow: inset 0 1px 0 rgb(214 224 240 / 0.14), 0 0 0 1px rgb(38 55 86 / 0.35);
+  --card-shadow-hover:
+    inset 0 1px 0 rgb(214 224 240 / 0.2), 0 0 0 1px rgb(38 55 86 / 0.35),
+    0 0 28px rgb(255 122 26 / 0.12);
+}
+
+/* Race day: paper race bib, timing-chip red. Condensed Archivo, hard black offset shadows. */
+[data-theme="race"] {
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --surface-2: #ecece8;
+  --border: #000000;
+  --ink: #000000;
+  --muted: #4a4a4a;
+  --primary: #c8201a;
+  --primary-hover: #a01914;
+  --on-primary: #ffffff;
+  --strength: #2a6f45;
+  --ok: #2a5da8;
+  --watch: #8f5300;
+  --problem: #b3261e;
+  color-scheme: light;
+  --font-heading-src: var(--font-archivo), var(--font-manrope), system-ui, sans-serif;
+  --font-display-src: var(--font-archivo), var(--font-manrope), system-ui, sans-serif;
+  --heading-weight: 900;
+  --display-weight: 900;
+  --heading-stretch: 62.5%;
+  --heading-tracking: 0.01em;
+  --display-scale: 1.5;
+  --r-card: 2px;
+  --r-control: 2px;
+  --card-border: 2px solid #000000;
+  --card-border-hover: 2px solid #000000;
+  --card-shadow: 4px 4px 0 #000000;
+  --card-shadow-hover: 6px 6px 0 #000000;
+  --lift-x: -2px;
+  --lift-y: -2px;
+}
+
+/* Trail: moss, granite, wet earth. Soft, rounded, quiet depth. */
+[data-theme="trail"] {
+  --display-weight: 700;
+  --bg: #e7e9e1;
+  --surface: #f6f7f2;
+  --surface-2: #dce0d3;
+  --border: #b9c0ae;
+  --ink: #1c2419;
+  --muted: #4e5a48;
+  --primary: #3e6b2f;
+  --primary-hover: #2f5323;
+  --on-primary: #ffffff;
+  --strength: #2f6b3f;
+  --ok: #2a5da8;
+  --watch: #8f5300;
+  --problem: #a8261e;
+  color-scheme: light;
+  --r-card: 20px;
+  --r-control: 14px;
+  --card-border: 1px solid var(--border);
+  --card-border-hover: 1px solid #9aa38c;
+  --card-shadow: 0 2px 8px rgb(28 36 25 / 0.08);
+  --card-shadow-hover: 0 8px 22px -4px rgb(28 36 25 / 0.16);
 }
 
 @theme inline {
@@ -51,7 +220,22 @@
   --color-watch: var(--watch);
   --color-problem: var(--problem);
   --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-heading: var(--font-manrope), system-ui, sans-serif;
+  --font-heading: var(--font-heading-src);
+  --radius-card: var(--r-card);
+  --radius-control: var(--r-control);
+  --shadow-card: var(--card-shadow);
+}
+
+/* The theme's number face: big numbers, wide on Track, condensed on Race day. */
+@utility font-display {
+  font-family: var(--font-display-src);
+  font-weight: var(--display-weight);
+  font-stretch: var(--heading-stretch);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility border-card {
+  border: var(--card-border);
 }
 
 body {
@@ -64,8 +248,10 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-manrope), system-ui, sans-serif;
-  font-weight: 700;
+  font-family: var(--font-heading-src);
+  font-weight: var(--heading-weight);
+  font-stretch: var(--heading-stretch);
+  letter-spacing: var(--heading-tracking);
   line-height: 1.2;
 }
 
@@ -73,10 +259,604 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Race day's big numbers are half again as large (condensed, so they take the same width). */
+.display-size {
+  font-size: calc(1em * var(--display-scale));
+  line-height: 1;
+}
+
 :focus-visible {
   outline: 3px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Shared surfaces and micro-interactions
+   --------------------------------------------------------------------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: var(--card-border);
+  border-radius: var(--r-card);
+  box-shadow: var(--card-shadow);
+}
+
+/* Cards and rows lift on hover (pointer devices only) and settle back on press. */
+@media (hover: hover) and (pointer: fine) {
+  .lift {
+    transition:
+      transform var(--dur-base) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
+      border-color var(--dur-base) var(--ease-out);
+  }
+  .lift:hover {
+    transform: translate(var(--lift-x), var(--lift-y));
+    box-shadow: var(--card-shadow-hover);
+    border: var(--card-border-hover);
+  }
+  .lift:active {
+    transform: none;
+    transition-duration: var(--dur-fast);
+  }
+}
+
+/* Buttons press in with a small spring. */
+.press {
+  transition:
+    transform var(--dur-fast) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+.press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* A pending button crossfades its label out and a spinner in, keeping its width. */
+.btn-label {
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+[data-pending] .btn-label {
+  opacity: 0;
+}
+.btn-spinner {
+  animation: fade-in var(--dur-base) var(--ease-out);
+}
+
+/* Primary buttons: a light sheen sweeps across on hover (pointer devices only). */
+.sheen {
+  overflow: hidden;
+  isolation: isolate;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.28) 50%,
+      transparent 70%
+    );
+    transform: translateX(-110%);
+  }
+  .sheen:hover:not(:disabled)::after {
+    transform: translateX(110%);
+    transition: transform 700ms var(--ease-out);
+  }
+}
+
+/* Inputs: the focus ring grows in from the border. */
+.field-input {
+  transition:
+    box-shadow var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.field-input:focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.field-error {
+  animation: drop-in var(--dur-base) var(--ease-out);
+}
+
+/* Navigation: the chosen icon gives a small spring bounce. */
+.nav-item[aria-current="page"] svg {
+  animation: nav-pop 420ms var(--ease-spring);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes nav-pop {
+  0% {
+    transform: scale(0.82);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Theme change: the new theme is revealed by a circle growing from the point that was chosen.
+   Named elements are unnamed for the moment, so the whole page is one snapshot under the circle.
+   --------------------------------------------------------------------------------------------- */
+
+html[data-vt="theme"] * {
+  view-transition-name: none !important;
+}
+html[data-vt="theme"]::view-transition-old(root) {
+  animation: none;
+}
+html[data-vt="theme"]::view-transition-new(root) {
+  animation: theme-reveal 600ms var(--ease-out) both;
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Page changes. React's <ViewTransition name="page"> in the (app) layout names the content area;
+   each theme animates it its own way. Exits run about 30% faster than entrances. The shell
+   (root snapshot) switches without animating, so the sidebar and tab bar stay still.
+   --------------------------------------------------------------------------------------------- */
+
+::view-transition-group(*) {
+  animation-duration: var(--dur-slow);
+  animation-timing-function: var(--ease-out);
+}
+html:not([data-vt="theme"])::view-transition-old(root),
+html:not([data-vt="theme"])::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(page) {
+  animation: none;
+}
+::view-transition-image-pair(page) {
+  overflow: clip;
+}
+
+/* Calm (system, light, dark): 200 ms fade and 8 px rise. */
+html::view-transition-old(page) {
+  animation: vt-fade-out 140ms var(--ease-in) both;
+}
+html::view-transition-new(page) {
+  animation: vt-rise-in 200ms var(--ease-out) both;
+}
+
+/* Track: lane sweep. Out to the left, in from the right with a slight skew. */
+html[data-theme="track"]::view-transition-old(page) {
+  animation: vt-lane-out 300ms var(--ease-in) both;
+}
+html[data-theme="track"]::view-transition-new(page) {
+  animation: vt-lane-in 420ms var(--ease-out) both;
+}
+
+/* Night run: headlamp. A circle grows from the link that was pressed. */
+html[data-theme="night"]::view-transition-old(page) {
+  animation: vt-dim 450ms linear both;
+}
+html[data-theme="night"]::view-transition-new(page) {
+  animation: vt-headlamp 450ms var(--ease-out) both;
+}
+
+/* Race day: finish tape. A red bar sweeps left to right, the new page revealed behind it. */
+html[data-theme="race"]::view-transition-old(page) {
+  animation: none;
+}
+html[data-theme="race"]::view-transition-new(page) {
+  animation: vt-tape-reveal 380ms var(--ease-out) both;
+}
+.finish-tape {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+html[data-theme="race"]:not([data-vt]) .finish-tape {
+  view-transition-name: finish-tape;
+}
+::view-transition-group(finish-tape) {
+  animation: none;
+}
+::view-transition-image-pair(finish-tape) {
+  overflow: clip;
+}
+::view-transition-old(finish-tape) {
+  display: none;
+}
+::view-transition-new(finish-tape) {
+  background: linear-gradient(var(--primary), var(--primary)) left top / 6px 100% no-repeat;
+  animation: vt-tape 380ms var(--ease-out) both;
+}
+
+/* Trail: a soft rise with a 4 px blur clearing. */
+html[data-theme="trail"]::view-transition-old(page) {
+  animation: vt-blur-out 240ms var(--ease-in) both;
+}
+html[data-theme="trail"]::view-transition-new(page) {
+  animation: vt-soft-rise 350ms var(--ease-out) both;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes vt-lane-out {
+  to {
+    opacity: 0;
+    transform: translateX(-28%) skewX(-6deg);
+  }
+}
+@keyframes vt-lane-in {
+  from {
+    opacity: 0;
+    transform: translateX(28%) skewX(-6deg);
+  }
+}
+@keyframes vt-dim {
+  to {
+    opacity: 0.35;
+  }
+}
+@keyframes vt-headlamp {
+  from {
+    clip-path: circle(0 at var(--hl-x, 50%) var(--hl-y, 0%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--hl-x, 50%) var(--hl-y, 0%));
+  }
+}
+@keyframes vt-tape-reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes vt-tape {
+  from {
+    transform: translateX(-6px);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-blur-out {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes vt-soft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+}
+
+/* Race-clock numbers: while counting, the real (final) text is see-through and keeps its space;
+   the moving digits are drawn over it, with empty alt text so screen readers skip them. */
+.count-up {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+}
+.count-up[data-count] {
+  -webkit-text-fill-color: transparent;
+}
+.count-up[data-count]::after {
+  content: attr(data-count);
+  content: attr(data-count) / "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  -webkit-text-fill-color: currentColor;
+}
+
+/* Quick switch menu: rises out of its button. */
+.theme-menu {
+  transform-origin: bottom left;
+  animation: menu-in var(--dur-base) var(--ease-out);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+.theme-swatch {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1.5px var(--border);
+}
+
+/* Settings theme cards: drawn in their own theme, leaning toward the pointer (--tilt-x/y set by
+   script on mouse devices only). The chosen card's ring springs in, in that theme's colour. */
+.theme-card {
+  transform: perspective(700px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+/* Rings sit on the page, so they take the page's colours, captured outside the cards' own theme. */
+.theme-cards {
+  --page-ink: var(--ink);
+  --page-primary: var(--primary);
+}
+.theme-card:has(input[name="theme"]:checked) {
+  box-shadow: 0 0 0 3px var(--page-primary);
+  animation: ring-in var(--dur-slow) var(--ease-spring);
+}
+.theme-card:has(input[name="theme"]:focus-visible) {
+  outline: 3px solid var(--page-ink);
+  outline-offset: 3px;
+}
+@keyframes ring-in {
+  from {
+    box-shadow: 0 0 0 10px transparent;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Entrances and reveals.
+   --------------------------------------------------------------------------------------------- */
+
+/* A block fades in and rises 12 px when it first appears. */
+.enter,
+.stagger > * {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
+}
+@starting-style {
+  .enter,
+  .stagger > * {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+/* Children step in 40 ms apart by their --i; anything without one (past the twelfth) comes last. */
+.stagger > * {
+  transition-delay: calc(var(--i, 12) * 40ms);
+}
+
+/* Revealed as it scrolls into view where the browser can; otherwise it steps in on load. */
+.reveal {
+  animation: rise-in var(--dur-slow) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation-delay: 0s;
+    animation-duration: auto;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+/* Coaching findings: the colour bar sweeps down first, then the text rises beside it. */
+.finding-bar {
+  background: currentColor;
+  transform-origin: top;
+  animation: bar-down var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes bar-down {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* Loading placeholders: a soft light passes across. */
+.skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in oklab, var(--surface) 70%, transparent) 50%,
+      transparent 70%
+    )
+    var(--surface-2);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* Disclosure bodies open by growing their grid row from 0fr to 1fr. The closed body is hidden
+   (visibility) only once it has finished closing, so it leaves the tab order and screen readers. */
+.disclosure-rows {
+  transition: grid-template-rows var(--dur-base) var(--ease-out);
+}
+.disclosure-body {
+  transition: visibility 0s linear var(--dur-base);
+}
+.disclosure-rows[data-open="true"] > .disclosure-body {
+  transition-delay: 0s;
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Import, body log and sign-in.
+   --------------------------------------------------------------------------------------------- */
+
+/* Import: the drop area answers a drag; the bar fills file by file, or sweeps for a zip. */
+.drop-zone {
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    scale var(--dur-base) var(--ease-spring);
+}
+.drop-zone[data-dragging] {
+  scale: 1.01;
+}
+.progress-fill {
+  transform-origin: left;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.progress-indeterminate {
+  animation: progress-sweep 1.2s ease-in-out infinite;
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.result-pop {
+  animation: pin-pop 320ms var(--ease-spring) both;
+}
+
+/* Body log: an entry added while the page is open slides in. */
+.entry-new {
+  animation: slide-in var(--dur-slow) var(--ease-out) both;
+}
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    translate: -12px 0;
+  }
+}
+
+/* Sign-in pages: a slow drifting wash of the theme's colours behind the card. */
+.auth-backdrop {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.auth-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  background:
+    radial-gradient(
+      40% 40% at 22% 28%,
+      color-mix(in oklab, var(--primary) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(45% 45% at 78% 72%, var(--surface-2), transparent 70%), var(--bg);
+  animation: mesh-drift 28s ease-in-out infinite alternate;
+}
+@keyframes mesh-drift {
+  to {
+    transform: translate3d(4%, -3%, 0) rotate(6deg) scale(1.05);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Drawing data: routes, bars, pins and the streak flame.
+   --------------------------------------------------------------------------------------------- */
+
+/* Route thumbnails draw themselves on first view, and again when the row is hovered. */
+.route-draw polyline {
+  stroke-dasharray: 1;
+  animation: route-draw 700ms var(--ease-out) both;
+}
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .route-draw polyline {
+    animation-name: route-draw-again;
+  }
+}
+@keyframes route-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes route-draw-again {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Heart-rate zone bar: fills in from the left. */
+.zone-fill {
+  transform-origin: left;
+  animation: fill-x var(--dur-slow) var(--ease-out) both;
+}
+@keyframes fill-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Map pins pop in once the route has drawn. `scale` leaves MapLibre's own transform alone. */
+.map-pin-pop {
+  animation: pin-pop 320ms var(--ease-spring) both;
+}
+@keyframes pin-pop {
+  from {
+    scale: 0;
+  }
+}
+
+/* Streak flame: grows in once, then flickers slowly from its base. */
+.flame-grow {
+  transform-origin: 50% 100%;
+  animation:
+    flame-grow var(--dur-slow) var(--ease-spring) both,
+    flicker 2.4s ease-in-out var(--dur-slow) infinite alternate;
+}
+@keyframes flame-grow {
+  from {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes flicker {
+  0% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(0.97, 1.04) skewX(-1.5deg);
+  }
+  100% {
+    transform: scale(1.02, 0.98) skewX(1deg);
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------
+   Reduced motion: instant cuts everywhere.
+   --------------------------------------------------------------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -86,5 +866,33 @@ h3 {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enter,
+  .stagger > *,
+  .reveal,
+  .finding-bar,
+  .skeleton,
+  .route-draw polyline,
+  .zone-fill,
+  .map-pin-pop,
+  .flame-grow,
+  .theme-card,
+  .drop-zone,
+  .progress-fill,
+  .progress-indeterminate,
+  .result-pop,
+  .entry-new,
+  .auth-backdrop::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-image-pair(*) {
+    animation: none !important;
   }
 }

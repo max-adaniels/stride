@@ -1,6 +1,7 @@
 import { Inbox } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { ViewTransition } from "@/components/view-transition";
 import {
   PAGE_SIZE,
   filtersToParams,
@@ -9,6 +10,7 @@ import {
 } from "@/lib/activities/filters";
 import { getProfileTimezone, listActivities } from "@/lib/activities/list";
 import { routePieces } from "@/lib/map/privacy";
+import { step } from "@/lib/stagger";
 import { loadPrivacyZones } from "@/lib/map/privacy-load";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ActivityRow } from "./activity-row";
@@ -53,7 +55,7 @@ export default async function ActivitiesPage({
       <FiltersForm initial={filters} />
 
       {error ? (
-        <section className="rounded-xl border border-border bg-surface p-6 text-center">
+        <section className="card p-6 text-center">
           <p className="font-semibold">We couldn&rsquo;t load your runs.</p>
           <p className="mt-1 text-sm text-muted">Check your connection and try again.</p>
           <Button asChild variant="secondary" className="mt-4">
@@ -61,7 +63,7 @@ export default async function ActivitiesPage({
           </Button>
         </section>
       ) : rows.length === 0 ? (
-        <section className="rounded-xl border border-border bg-surface p-8 text-center">
+        <section className="card p-8 text-center">
           <Inbox aria-hidden size={32} strokeWidth={1.75} className="mx-auto text-muted" />
           {filtered ? (
             <>
@@ -81,13 +83,17 @@ export default async function ActivitiesPage({
         </section>
       ) : (
         <>
-          <ul className="space-y-3">
-            {rows.map((row) => (
-              <li key={row.id}>
-                <ActivityRow row={row} pieces={routePieces(row.route_geojson, privacyZones)} />
-              </li>
-            ))}
-          </ul>
+          {/* New filters crossfade the list; the first twelve rows step in, the rest together.
+              A change of page moves the list with the page, not on its own. */}
+          <ViewTransition enter="none" exit="none">
+            <ul className="stagger space-y-3">
+              {rows.map((row, i) => (
+                <li key={row.id} style={i < 12 ? step(i) : undefined}>
+                  <ActivityRow row={row} pieces={routePieces(row.route_geojson, privacyZones)} />
+                </li>
+              ))}
+            </ul>
+          </ViewTransition>
           {hasMore && (
             <div className="text-center">
               <Button asChild variant="secondary">

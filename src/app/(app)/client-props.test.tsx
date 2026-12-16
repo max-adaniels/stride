@@ -1,6 +1,8 @@
 import { isValidElement, type ReactElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { parseRange as parseBodyRange } from "@/lib/trends/range";
+import { CountUp } from "@/components/count-up";
+import { StreakFlame } from "@/components/streak-flame";
 import { TrendChart } from "@/components/trend-chart";
 import { buildDashboard } from "@/lib/trends/dashboard";
 import { buildTrends, parseRange } from "@/lib/trends/range";
@@ -70,7 +72,10 @@ describe("server views hand the client chart only serialisable props", () => {
         bests: [],
       },
     });
-    expect(functionPropsTo(tree, TrendChart)).toEqual([]);
+    const clients = [TrendChart, CountUp, StreakFlame];
+    for (const client of clients) {
+      expect(functionPropsTo(tree, client, [], clients)).toEqual([]);
+    }
   });
 
   it("Trends", () => {

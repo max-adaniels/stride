@@ -83,10 +83,7 @@ export function ComparisonPanel({
   const missing = needMore(view.similarCount);
   const route = view.route;
   return (
-    <section
-      aria-labelledby="comparison-heading"
-      className="space-y-5 rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6"
-    >
+    <section aria-labelledby="comparison-heading" className="card space-y-5 p-4 md:p-6">
       <h2 id="comparison-heading" className="text-xl md:text-[22px]">
         Compared with earlier runs
       </h2>

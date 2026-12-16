@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CheckCircle2 } from "lucide-react";
+import { CountUp } from "@/components/count-up";
 import { Button } from "@/components/ui/button";
 import type { ProfileHints } from "@/lib/activity/types";
 import type { FileResult, ImportMethod } from "@/lib/import/run-import";
@@ -80,6 +82,7 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
   const [notice, setNotice] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [total, setTotal] = useState<number | null>(null);
   const watchFiles = useRef<File[]>([]);
   const marked = useRef(false);
 
@@ -104,6 +107,8 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
     marked.current = false;
     setDismissed(false);
     setNotice("");
+    // A zip's run count is only known once it is opened, so its bar shows movement, not a value.
+    setTotal(files.some((f) => /\.zip$/i.test(f.name)) ? null : files.length);
     start(files, method);
   }
 
@@ -158,7 +163,7 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
       </div>
 
       {!online && (
-        <p className="rounded-xl border border-border bg-surface p-3" role="note">
+        <p className="card p-3" role="note">
           You are offline. Importing needs a connection.
         </p>
       )}
@@ -172,19 +177,14 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
             aria-selected={tab === t.id}
             aria-controls="import-panel"
             onClick={() => setTab(t.id)}
-            className={`h-11 rounded-lg border px-3 ${tab === t.id ? "border-accent bg-surface" : "border-border"}`}
+            className={`press h-11 rounded-control border px-3 ${tab === t.id ? "border-primary bg-surface" : "border-border"}`}
           >
             {t.label}
           </button>
         ))}
       </div>
 
-      <div
-        role="tabpanel"
-        id="import-panel"
-        aria-labelledby={`tab-${tab}`}
-        className="rounded-xl border border-border bg-surface p-4"
-      >
+      <div role="tabpanel" id="import-panel" aria-labelledby={`tab-${tab}`} className="card p-4">
         {tab === "watch" && (
           <div className="space-y-3">
             <ol className="list-decimal space-y-1 pl-5">
@@ -242,13 +242,15 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
           setDragging(false);
           begin2(Array.from(e.dataTransfer.files));
         }}
-        className={`rounded-xl border-2 border-dashed p-6 text-center ${dragging ? "border-accent" : "border-border"}`}
+        data-dragging={dragging || undefined}
+        className="drop-zone rounded-card border-2 border-dashed border-border p-6 text-center data-[dragging]:border-primary data-[dragging]:bg-surface-2"
       >
         <p className="mb-2">Drop files here</p>
-        <label className="inline-block">
-          <span className="mr-2">Choose files</span>
+        <label className="inline-flex max-w-full flex-wrap items-center justify-center gap-2">
+          <span>Choose files</span>
           <input
             type="file"
+            className="max-w-full"
             multiple
             accept=".fit,.gpx,.tcx,.zip"
             disabled={blocked}
@@ -265,9 +267,19 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
           <div
             role="progressbar"
             aria-label="Import progress"
-            className="h-2 overflow-hidden rounded bg-border"
+            aria-valuemin={total == null ? undefined : 0}
+            aria-valuemax={total ?? undefined}
+            aria-valuenow={total == null ? undefined : Math.min(state.processed, total)}
+            className="h-2 overflow-hidden rounded-full bg-surface-2"
           >
-            <div className="h-full w-1/3 animate-pulse bg-accent" />
+            {total == null ? (
+              <div className="progress-fill progress-indeterminate h-full w-1/3 bg-primary" />
+            ) : (
+              <div
+                className="progress-fill h-full w-full bg-primary"
+                style={{ transform: `scaleX(${Math.min(state.processed, total) / total})` }}
+              />
+            )}
           </div>
           <p role="status">
             {state.processed} file{state.processed === 1 ? "" : "s"} done
@@ -286,14 +298,22 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
       )}
 
       {state.results.length > 0 && (
-        <ul
-          aria-label="Import results"
-          className="divide-y divide-border rounded-xl border border-border bg-surface"
-        >
+        <ul aria-label="Import results" className="card divide-y divide-border">
           {state.results.map((r, i) => (
             <li key={`${r.file}-${i}`} className="p-3">
               <span>{r.file}</span>{" "}
-              <span className={r.status === "failed" ? "text-problem" : "text-muted"}>
+              <span
+                className={`inline-flex items-center gap-1 ${r.status === "failed" ? "text-problem" : "text-muted"}`}
+              >
+                {r.status === "imported" && (
+                  <CheckCircle2
+                    data-result-icon
+                    aria-hidden="true"
+                    size={16}
+                    strokeWidth={2}
+                    className="result-pop text-strength"
+                  />
+                )}
                 {LABEL[r.status]}
               </span>
               {r.status === "failed" && r.reason && (
@@ -308,10 +328,11 @@ export function ImportClient({ createWorker }: { createWorker?: () => WorkerLike
       )}
 
       {s && (
-        <div data-testid="summary" className="rounded-xl border border-border bg-surface p-4">
+        <div data-testid="summary" className="card p-4">
           <p>
             {s.cancelled ? "Cancelled. " : ""}
-            {s.imported} imported · {s.duplicates} already imported · {s.failed} failed
+            <CountUp value={s.imported} format="int" /> imported · {s.duplicates} already imported ·{" "}
+            {s.failed} failed
           </p>
           <div className="mt-2 flex flex-wrap gap-3">
             {importedIds.length === 1 && (

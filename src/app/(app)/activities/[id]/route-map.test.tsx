@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RouteMapData } from "@/lib/map/route-data";
 
 const created: FakeMap[] = [];
@@ -34,8 +34,9 @@ class FakeMap {
   addLayer(layer: { id: string }) {
     this.layers.push(layer.id);
   }
-  getSource() {
-    return { setData: vi.fn() };
+  sourceData: Record<string, unknown[]> = {};
+  getSource(id: string) {
+    return { setData: (d: unknown) => (this.sourceData[id] ??= []).push(d) };
   }
   setPaintProperty(layer: string, prop: string, value: unknown) {
     this.paint.push([layer, prop, value]);
@@ -68,7 +69,8 @@ vi.mock("maplibre-gl", () => ({
     },
   },
 }));
-vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: "light" }) }));
+const theme = vi.hoisted(() => ({ resolved: "light" }));
+vi.mock("next-themes", () => ({ useTheme: () => ({ resolvedTheme: theme.resolved }) }));
 
 import { HoverProvider, useHover } from "./hover-context";
 import { RouteMap } from "./route-map";
@@ -322,6 +324,55 @@ describe("RouteMap", () => {
     expect(JSON.stringify((created[0].opts as { style: unknown }).style)).toContain(
       "openstreetmap.org",
     );
+  });
+});
+
+describe("RouteMap route drawing", () => {
+  beforeEach(() => {
+    created.length = 0;
+    vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    delete (window as { matchMedia?: unknown }).matchMedia;
+  });
+
+  it("draws the route from start to finish, then shows it whole", async () => {
+    renderMap();
+    await waitFor(() => expect(created[0]?.layers.length).toBe(3));
+    expect(created[0].sources.route).toMatchObject({ data: { features: [] } });
+    vi.advanceTimersByTime(1300);
+    expect(created[0].sourceData.route?.at(-1)).toEqual(data.collection);
+    expect(created[0].sourceData.route!.length).toBeGreaterThan(2);
+  });
+
+  it("shows the whole route at once under reduced motion", async () => {
+    window.matchMedia = ((q: string) => ({
+      matches: q.includes("reduce"),
+      addEventListener() {},
+      removeEventListener() {},
+    })) as unknown as typeof window.matchMedia;
+    renderMap();
+    await waitFor(() => expect(created[0]?.layers.length).toBe(3));
+    expect(created[0].sources.route).toMatchObject({ data: data.collection });
+    vi.advanceTimersByTime(1300);
+    expect(created[0].sourceData.route).toBeUndefined();
+  });
+});
+
+describe("RouteMap map style per theme", () => {
+  it("uses the dark map style for a dark theme such as Night run", async () => {
+    created.length = 0;
+    vi.stubEnv("NEXT_PUBLIC_MAPTILER_KEY", "test-key");
+    theme.resolved = "night";
+    try {
+      renderMap();
+      await waitFor(() => expect(created).toHaveLength(1));
+      expect((created[0].opts as { style: string }).style).toContain("streets-v2-dark");
+    } finally {
+      theme.resolved = "light";
+      vi.unstubAllEnvs();
+    }
   });
 });
 

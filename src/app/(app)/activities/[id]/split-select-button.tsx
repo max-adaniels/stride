@@ -13,7 +13,7 @@ export function SplitSelectButton({ km, label }: { km: number; label: string }) 
       aria-label={label === String(km) ? `Show km ${km} on map` : `Show final ${label} km on map`}
       aria-pressed={pressed}
       onClick={() => setSelectedKm(pressed ? null : km)}
-      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border px-3 font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary ${
+      className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-control border px-3 font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-primary ${
         pressed ? "border-primary bg-surface-2 text-primary" : "border-border bg-surface"
       }`}
     >

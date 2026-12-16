@@ -14,7 +14,7 @@ export default async function Page() {
   }).format(new Date());
 
   return (
-    <section className="rounded-xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(0,0,0,0.06)] md:p-6">
+    <section className="card p-4 md:p-6">
       <h1 className="text-2xl md:text-[28px]">Add a run</h1>
       <p className="mt-1 text-muted">
         For a run the watch did not record. Imported runs have maps and charts; this one will not.
