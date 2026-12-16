@@ -278,6 +278,8 @@ test("J0 forgot my password: reset it from the emailed link, then sign in with t
   await signOut();
   await fetch(`${MAIL}/api/v1/messages`, { method: "DELETE" });
   await page.getByRole("link", { name: "Forgot password?" }).click();
+  // The link changes page in place: wait for the new form, or "Email" can still be the sign-in field.
+  await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
   await page.getByLabel("Email").fill(EMAIL);
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(
