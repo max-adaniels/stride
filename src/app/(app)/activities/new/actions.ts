@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { analyseAfterSave } from "@/lib/analysis/after-save";
 import { manualRunSchema, toActivityRow } from "@/lib/manual-activity";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { limitAction } from "@/lib/rate-limit-action";
 
 export type FormState = {
   status: "idle" | "error";
@@ -23,6 +24,8 @@ export async function saveManualRun(_prev: FormState, formData: FormData): Promi
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { status: "error", formError: "Not signed in", values };
+  const limited = await limitAction("write", auth.user.id);
+  if (limited) return { status: "error", formError: limited, values };
 
   const { data: profile } = await supabase
     .from("profiles")

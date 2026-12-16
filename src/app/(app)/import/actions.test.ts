@@ -4,6 +4,8 @@ import { argsOf, makeFakeDb, type FakeResult } from "@/lib/body/fake-db";
 
 const getUser = vi.fn();
 let fake = makeFakeDb();
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser }, from: fake.from }),
 }));
@@ -124,5 +126,16 @@ describe("applyWatchProfile", () => {
       ok: false,
       error: "Could not save your weight",
     });
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("applyWatchProfile refuses a user over the import limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await applyWatchProfile(hints)).toEqual({ ok: false, error: TOO });
+    expect(limitAction).toHaveBeenCalledWith("import", "user-1");
   });
 });

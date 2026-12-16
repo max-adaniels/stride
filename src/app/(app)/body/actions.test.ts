@@ -4,6 +4,8 @@ import { argsOf, called, makeFakeDb, type FakeResult } from "@/lib/body/fake-db"
 
 const getUser = vi.fn();
 let fake = makeFakeDb();
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser }, from: fake.from }),
 }));
@@ -158,5 +160,37 @@ describe("acceptRestingHr", () => {
     expect(await acceptRestingHr(29)).toEqual({ ok: false, totalRuns: 0 });
     expect(await acceptRestingHr(52.5)).toEqual({ ok: false, totalRuns: 0 });
     expect(fake.calls.profiles).toBeUndefined();
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("saveMeasurement refuses a user over the write limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await saveMeasurement(idle, form(entry))).toEqual({ status: "error", formError: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "user-1");
+  });
+  it("deleteMeasurement refuses a user over the write limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await deleteMeasurement("11111111-1111-4111-8111-111111111111")).toEqual({ ok: false });
+    expect(limitAction).toHaveBeenCalledWith("write", "user-1");
+  });
+  it("saveBodyDetails refuses a user over the write limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await saveBodyDetails(idle, form({ height_cm: "178", sex: "" }))).toEqual({
+      status: "error",
+      formError: TOO,
+    });
+    expect(limitAction).toHaveBeenCalledWith("write", "user-1");
+  });
+  it("acceptRestingHr refuses a user over the write limit before writing anything", async () => {
+    setup({});
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await acceptRestingHr(50)).toEqual({ ok: false, totalRuns: 0 });
+    expect(limitAction).toHaveBeenCalledWith("write", "user-1");
   });
 });

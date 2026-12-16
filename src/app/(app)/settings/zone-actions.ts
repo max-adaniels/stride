@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isUuid } from "@/lib/activities/detail";
 import { MAX_ZONES, zoneSchema } from "@/lib/map/privacy-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { limitAction } from "@/lib/rate-limit-action";
 
 export type ZoneState = {
   status: "idle" | "saved" | "error";
@@ -33,6 +34,8 @@ export async function addZone(_prev: ZoneState, formData: FormData): Promise<Zon
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { status: "error", formError: "Not signed in" };
+  const limited = await limitAction("write", data.user.id);
+  if (limited) return { status: "error", formError: limited };
 
   const { count, error: countError } = await supabase
     .from("privacy_zones")
@@ -57,6 +60,8 @@ export async function deleteZone(id: string): Promise<{ error?: string }> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { error: "Not signed in" };
+  const limited = await limitAction("write", data.user.id);
+  if (limited) return { error: limited };
 
   const { error } = await supabase
     .from("privacy_zones")

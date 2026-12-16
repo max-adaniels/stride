@@ -7,7 +7,7 @@
 | Framework              | Next.js 15 (App Router), TypeScript                                      | One codebase for pages and server routes; strong tooling; works well with coding agents                             |
 | Styling and components | Tailwind CSS + shadcn/ui (Radix primitives)                              | Accessible components out of the box (focus, keyboard, ARIA)                                                        |
 | Database               | PostgreSQL on Supabase                                                   | Real SQL, row-level security, auth and file storage in one place, free tier fits one user                           |
-| Auth                   | Supabase Auth, email magic link, plus owner-email allowlist              | No passwords to leak; single owner                                                                                  |
+| Auth                   | Supabase Auth, email and password, email confirmed at sign-up            | Anyone can register; row-level security keeps each account's data apart                                             |
 | File storage           | Supabase Storage, private bucket `fit-originals`                         | Keeps originals for re-analysis and export                                                                          |
 | FIT parsing            | `@garmin/fitsdk` (Garmin's official JavaScript SDK)                      | Official, handles Garmin's message types and scaling                                                                |
 | Zip reading            | `fflate`                                                                 | Small, fast, works in browsers and Web Workers                                                                      |
@@ -64,8 +64,24 @@
 
 ## 5. Authentication and security
 
-- Magic-link email through Supabase Auth; public sign-ups are disabled in Supabase after the owner's first sign-in.
-- Server middleware rejects any session whose email does not equal `OWNER_EMAIL`.
+- Email and password through Supabase Auth. Registration sends a confirmation email; an unconfirmed account cannot sign in. Email links carry a token hash to `/auth/confirm` (`verifyOtp`), so they work in any browser.
+- Sign-in, register, forgot-password and resend messages never reveal whether an email has an account.
+- Password reset works only in the session a reset link opened (a 15-minute `stride-recovery` cookie).
+- Server middleware sends signed-out visitors to `/login` and signed-in users away from the sign-in pages.
+- A database trigger creates each new account's `profiles` row.
+- Rate limits are counted in Postgres (`hit_rate_limit`, fixed windows, service role only) and fail open:
+
+  | Bucket   | Applies to                                     | Per          | Limit       |
+  | -------- | ---------------------------------------------- | ------------ | ----------- |
+  | sign-in  | sign-in                                        | IP           | 10 / 5 min  |
+  | register | register                                       | IP           | 5 / hour    |
+  | email    | forgot password, resend confirmation           | IP and email | 3 / hour    |
+  | import   | upload URL, import, import jobs, watch profile | user         | 3000 / hour |
+  | analyse  | check a run, check all runs again              | user         | 300 / hour  |
+  | write    | every other save, edit and delete              | user         | 120 / min   |
+
+  Over a limit, forms say "Too many attempts. Try again in a few minutes." and the API answers 429 with `Retry-After`.
+
 - Row-level security on every table: `user_id = auth.uid()`.
 - All API routes validate input with Zod and require a valid session.
 - Secrets (`SUPABASE_SERVICE_ROLE_KEY`, `ANTHROPIC_API_KEY`) only in server environment variables; never prefixed `NEXT_PUBLIC_`.
@@ -113,7 +129,7 @@
 | Preview     | Per pull request | Vercel preview + a separate Supabase project with test data |
 | Production  | The owner's app  | Vercel + Supabase project `stride-prod`                     |
 
-Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OWNER_EMAIL`, `NEXT_PUBLIC_MAPTILER_KEY`, `ANTHROPIC_API_KEY`.
+Environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_MAPTILER_KEY`, `ANTHROPIC_API_KEY`.
 
 ## 11. Backups and observability
 

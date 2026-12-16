@@ -1,10 +1,12 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const requireOwner = vi.fn();
+const requireUser = vi.fn();
 const analyseAndSave = vi.fn();
 const admin = { tag: "admin" };
-vi.mock("@/lib/auth/require-owner", () => ({ requireOwner: () => requireOwner() }));
+vi.mock("@/lib/auth/require-user", () => ({
+  requireUser: (...a: unknown[]) => requireUser(...a),
+}));
 vi.mock("@/lib/supabase/admin", () => ({ createSupabaseAdminClient: () => admin }));
 vi.mock("@/lib/analysis/server", () => ({
   analyseAndSave: (...a: unknown[]) => analyseAndSave(...a),
@@ -19,22 +21,23 @@ const call = (id: string) =>
   });
 
 beforeEach(() => {
-  requireOwner.mockReset().mockResolvedValue({ ok: true, userId: "user-1" });
+  requireUser.mockReset().mockResolvedValue({ ok: true, userId: "user-1" });
   analyseAndSave.mockReset().mockResolvedValue({ ok: true, verdict: "solid" });
 });
 
 describe("POST /api/activities/[id]/analyse", () => {
-  it("returns the requireOwner 401 and 403 without touching data", async () => {
-    requireOwner.mockResolvedValueOnce({
+  it("returns the requireUser 401 and 429 without touching data, limited by the analyse bucket", async () => {
+    requireUser.mockResolvedValueOnce({
       ok: false,
       response: Response.json({ error: "Not signed in" }, { status: 401 }),
     });
     expect((await call(ID)).status).toBe(401);
-    requireOwner.mockResolvedValueOnce({
+    requireUser.mockResolvedValueOnce({
       ok: false,
-      response: Response.json({ error: "Not allowed" }, { status: 403 }),
+      response: Response.json({ error: "Too many requests" }, { status: 429 }),
     });
-    expect((await call(ID)).status).toBe(403);
+    expect((await call(ID)).status).toBe(429);
+    expect(requireUser).toHaveBeenCalledWith("analyse");
     expect(analyseAndSave).not.toHaveBeenCalled();
   });
 

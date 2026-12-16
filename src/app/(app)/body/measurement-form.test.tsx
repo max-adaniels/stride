@@ -77,3 +77,20 @@ describe("MeasurementForm", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("MeasurementForm errors", () => {
+  it("shows the action's own message, such as the rate limit", async () => {
+    saveMeasurement.mockResolvedValue({
+      status: "error",
+      formError: "Too many attempts. Try again in a few minutes.",
+    });
+    render(<MeasurementForm today="2026-12-09" />);
+    fireEvent.change(screen.getByLabelText("Weight (kg)"), { target: { value: "70" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Add measurement" }));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Try again in a few minutes.",
+    );
+  });
+});

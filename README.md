@@ -4,7 +4,7 @@ Stride is my own running log and coach. I run with a Garmin Forerunner 55, and a
 
 It is a private, single-user app: only I can sign in, and there are no social features.
 
-Live: https://stride-vert-psi.vercel.app/ (sign-in is locked to my account)
+Live: https://stride-vert-psi.vercel.app/ (create an account with your email to try it)
 
 ## Why I built it
 
@@ -32,7 +32,7 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 - **Stack:** Next.js 15 (App Router), React 19, TypeScript and Tailwind 4, with Supabase (Postgres, auth and storage) and Vercel hosting. Charts use Recharts and maps use MapLibre.
 - **Files are read in the browser.** A Web Worker unzips, parses and hashes each file, then sends one run at a time to the server. That keeps uploads small and the server light.
 - **Coaching is rules first.** The analysis engine in `src/lib/analysis/` is a set of plain, tested rules with thresholds I can read and change in one config file, rather than a black box.
-- **My data stays mine.** Sign-in is an emailed magic link locked to one address, and row-level security in the database stops anyone else reading or writing my rows. Real watch files never go into this repository; the tests use a synthetic file.
+- **Your data stays yours.** Anyone can create an account with an email and password (the email is confirmed once, at sign-up), and row-level security in the database stops one account reading or writing another's rows. Sign-in, sign-up and every write are rate-limited. Real watch files never go into this repository; the tests use a synthetic file.
 - **Locked-down pages.** Every page sends a Content-Security-Policy with a fresh nonce, allowing only Stride's own scripts and letting the browser talk only to Stride, the database and the map tiles. Framing, sniffing and unused browser features are already switched off.
 - **Offline reading** is a small hand-written service worker in `public/sw.js`: pages come from the network first, and a saved copy is used only when the network fails. Signing out deletes every saved page.
 - **Built in phases**, each planned, test-driven and reviewed before merging. The plans and design notes are in `docs/`, and `docs/completion.md` records what was built and checked in each phase.
@@ -43,7 +43,7 @@ The question I mainly want answered is simple: am I getting fitter? So every run
 2. Copy `.env.example` to `.env.local` and fill it in (see below).
 3. `npm run dev`, then open http://localhost:3000
 4. Checks: `npm run lint`, `npm run typecheck`, `npm run format:check`, `npm test`, `npm run build`, `npm run test:e2e`
-5. Signed-in journeys (needs Docker): `npx supabase start`, then `npm run test:journeys`. They sign in a made-up owner on the local database only, never the live one.
+5. Signed-in journeys (needs Docker): `npx supabase start`, then `npm run test:journeys`. They register and sign in a made-up account on the local database only, never the live one.
 
 Environment variables (Vercel project settings, and `.env.local` locally):
 
@@ -52,17 +52,18 @@ Environment variables (Vercel project settings, and `.env.local` locally):
 | `NEXT_PUBLIC_SUPABASE_URL`      | Supabase, Project Settings, API                                                               |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase, Project Settings, API Keys (legacy `anon`)                                          |
 | `SUPABASE_SERVICE_ROLE_KEY`     | Supabase, API Keys, legacy `service_role`. Server only; never paste it into chat or commit it |
-| `OWNER_EMAIL`                   | The email you sign in with                                                                    |
 | `NEXT_PUBLIC_MAPTILER_KEY`      | MapTiler, API Keys. Restrict it to your site's address; without it maps use OpenStreetMap     |
 
 Supabase setup, once:
 
 1. Apply the migrations in `supabase/migrations` (schema, row-level security, the `fit-originals` storage bucket and the analysis functions).
-2. Authentication, URL Configuration: set **Site URL** to the deployed address and add `<site>/auth/callback` to the redirect URLs.
-3. Authentication, Sign In / Providers: Email on, Confirm email on.
-4. **Straight after your first sign-in, turn off "Allow new users to sign up".** The anon key ships in the browser, so until sign-ups are closed anyone could create their own account. Row-level security would still keep them out of your data, but closing sign-ups keeps strangers out entirely.
+2. Authentication, URL Configuration: set **Site URL** to the deployed address and add `<site>/auth/confirm` to the redirect URLs.
+3. Authentication, Sign In / Providers: Email on, **Allow new users to sign up** on, **Confirm email** on, minimum password length 8.
+4. Authentication, Emails: paste `supabase/templates/confirmation.html` into "Confirm signup" and `supabase/templates/recovery.html` into "Reset password". Their links go to `/auth/confirm`, so they work in any browser.
+5. Authentication, Emails, SMTP: set up your own email sender. Supabase's built-in one sends only a few emails an hour, which is not enough for open sign-up.
+6. Remove `OWNER_EMAIL` from the Vercel project; it is no longer used.
 
-A magic link must be opened in the same browser you asked for it in; opened elsewhere it shows "expired".
+An account made with the old magic link has no password: use "Forgot password?" on the sign-in page to set one.
 
 Check a watch file without importing it: `npx tsx scripts/inspect-fit.ts path/to/file.fit`, or see its coaching findings with `npx tsx scripts/analyse-fit.ts path/to/file.fit`. Both write nothing.
 

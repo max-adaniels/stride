@@ -2,6 +2,9 @@
 export const routes = [
   "/",
   "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
   "/import",
   "/activities",
   "/activities/new",

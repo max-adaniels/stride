@@ -110,7 +110,7 @@ export function MeasurementForm({
         {state.status === "saved" && !editing && <p role="status">Saved.</p>}
         {state.status === "error" && !state.fieldErrors && (
           <p role="alert" className="text-problem">
-            Could not save. Try again.
+            {state.formError ?? "Could not save. Try again."}
           </p>
         )}
       </div>

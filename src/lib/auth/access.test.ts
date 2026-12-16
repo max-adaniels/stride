@@ -1,56 +1,64 @@
 import { describe, expect, it } from "vitest";
 import { decideAccess } from "./access";
 
-const OWNER = "owner@example.com";
-const appPaths = ["/", "/settings", "/import", "/activities/sample/edit", "/body"];
+const appPaths = [
+  "/",
+  "/settings",
+  "/import",
+  "/activities/sample/edit",
+  "/body",
+  "/reset-password",
+];
+const authPages = ["/login", "/register"];
 
 describe("decideAccess", () => {
-  it("lets anyone reach the sign-in page and the auth callback", () => {
-    for (const email of [null, "other@example.com", OWNER]) {
-      for (const pathname of ["/login", "/auth/callback"]) {
-        expect(decideAccess({ pathname, email, ownerEmail: OWNER })).toBe("allow");
-      }
+  it("lets a signed-out visitor reach the sign-in and register pages", () => {
+    for (const pathname of authPages) {
+      expect(decideAccess({ pathname, signedIn: false })).toBe("allow");
     }
+  });
+  it("sends a signed-in user away from those pages to the dashboard", () => {
+    for (const pathname of authPages) {
+      expect(decideAccess({ pathname, signedIn: true })).toBe("to-home");
+    }
+  });
+  it("lets a signed-in user ask for a reset link (e.g. after a reset link expired)", () => {
+    for (const signedIn of [false, true]) {
+      expect(decideAccess({ pathname: "/forgot-password", signedIn })).toBe("allow");
+    }
+  });
+  it("lets anyone reach the email-link landing route", () => {
+    for (const signedIn of [false, true]) {
+      expect(decideAccess({ pathname: "/auth/confirm", signedIn })).toBe("allow");
+    }
+  });
+  it("no longer treats the old magic-link callback as public", () => {
+    expect(decideAccess({ pathname: "/auth/callback", signedIn: false })).toBe("to-login");
   });
   it("lets anyone fetch the app's install files, which hold nothing personal", () => {
     for (const pathname of ["/manifest.webmanifest", "/sw.js", "/icon", "/apple-icon"]) {
-      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("allow");
+      expect(decideAccess({ pathname, signedIn: false })).toBe("allow");
     }
   });
   it("keeps look-alike paths private", () => {
-    for (const pathname of ["/sw.js/x", "/manifest.webmanifest/", "/icons", "/iconic"]) {
-      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("to-login");
+    for (const pathname of [
+      "/sw.js/x",
+      "/manifest.webmanifest/",
+      "/icons",
+      "/iconic",
+      "/login/x",
+    ]) {
+      expect(decideAccess({ pathname, signedIn: false })).toBe("to-login");
     }
   });
   it("sends signed-out visitors to login", () => {
     for (const pathname of appPaths) {
-      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("to-login");
+      expect(decideAccess({ pathname, signedIn: false })).toBe("to-login");
     }
   });
-  it("denies a signed-in non-owner", () => {
+  it("lets any signed-in user into the app", () => {
     for (const pathname of appPaths) {
-      expect(decideAccess({ pathname, email: "other@example.com", ownerEmail: OWNER })).toBe(
-        "deny",
-      );
-    }
-  });
-  it("allows the owner everywhere", () => {
-    for (const pathname of appPaths) {
-      expect(decideAccess({ pathname, email: "Owner@Example.com", ownerEmail: OWNER })).toBe(
-        "allow",
-      );
-    }
-  });
-  it("never allows an app page when OWNER_EMAIL is unset", () => {
-    for (const pathname of appPaths) {
-      for (const email of [null, OWNER]) {
-        expect(decideAccess({ pathname, email, ownerEmail: undefined })).not.toBe("allow");
-      }
-    }
-  });
-  it("does not treat lookalike paths as public", () => {
-    for (const pathname of ["/login-evil", "/loginx", "/auth/callbackx", "/x/login"]) {
-      expect(decideAccess({ pathname, email: null, ownerEmail: OWNER })).toBe("to-login");
+      expect(decideAccess({ pathname, signedIn: true })).toBe("allow");
     }
   });
 });

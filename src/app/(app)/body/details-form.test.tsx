@@ -25,3 +25,19 @@ describe("DetailsForm", () => {
     expect(screen.getByLabelText("Sex (optional)")).toHaveValue("female");
   });
 });
+
+describe("DetailsForm errors", () => {
+  it("shows the action's own message, such as the rate limit", async () => {
+    saveBodyDetails.mockResolvedValue({
+      status: "error",
+      formError: "Too many attempts. Try again in a few minutes.",
+    });
+    render(<DetailsForm heightCm={178} sex={null} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save details" }));
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many attempts. Try again in a few minutes.",
+    );
+  });
+});

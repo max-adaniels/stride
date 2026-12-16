@@ -35,9 +35,20 @@ All pages except `/login` require the Owner role; Visitors are redirected to `/l
 ### /login: Sign in
 
 - **Purpose:** Enter the app. **Who:** Visitor. **Features:** F1.
-- **Elements:** app name, email field, "Send sign-in link" button.
-- **Actions:** Submit email → "Check your email" confirmation; clicking the emailed link → Dashboard.
-- **States:** empty; sending (button disabled with spinner); sent (confirmation with "use a different email"); error (neutral: "We could not send a link to that address"); link expired (message plus resend).
+- **Elements:** app name, email and password fields, "Sign in" button, "Forgot password?" and "Create an account" links.
+- **Actions:** Sign in → Dashboard. A signed-in user who opens /login goes to the Dashboard.
+- **States:** empty; signing in (button disabled with spinner); wrong email or password ("Email or password is wrong."); unconfirmed account (message plus "Resend confirmation email"); expired email link; rate-limited.
+
+### /register: Create an account
+
+- **Elements:** email, password, confirm password, "Create account" button, link back to sign in.
+- **Actions:** Submit → "Check your email" (confirmation link sent); the emailed link → /auth/confirm → Dashboard.
+- **States:** field errors (invalid email, password under 8 characters, passwords don't match); sent; rate-limited.
+
+### /forgot-password and /reset-password
+
+- **Forgot:** email field, "Send reset link" → "If an account exists for that email, we sent a link."
+- **Reset:** reached only from the emailed link (via /auth/confirm); new password and confirm, "Save password" → Dashboard.
 
 ### / Dashboard
 

@@ -12,14 +12,20 @@ vi.mock("@/lib/supabase/admin", () => ({
   createSupabaseAdminClient: () => ({ storage: { from: storageFrom } }),
 }));
 
+const rateLimit = vi.fn();
+vi.mock("@/lib/rate-limit", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/rate-limit")>("@/lib/rate-limit");
+  return { ...actual, rateLimit: (...a: unknown[]) => rateLimit(...a) };
+});
+vi.mock("server-only", () => ({}));
 import { POST } from "./route";
 
 const SHA = "d".repeat(64);
 const post = (body: unknown) => POST(jsonRequest("/api/activities/upload-url", body));
 
 beforeEach(() => {
-  vi.stubEnv("OWNER_EMAIL", "owner@example.com");
-  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "owner@example.com" } } });
+  rateLimit.mockReset().mockResolvedValue({ ok: true });
+  getUser.mockResolvedValue({ data: { user: { id: "user-1", email: "a@example.com" } } });
   createSignedUploadUrl.mockReset().mockResolvedValue({
     data: { signedUrl: "https://x", token: "tok", path: `user-1/${SHA}.fit` },
     error: null,
@@ -28,12 +34,17 @@ beforeEach(() => {
 });
 
 describe("POST /api/activities/upload-url", () => {
-  it("requires the owner", async () => {
+  it("returns 401 without a session", async () => {
     getUser.mockResolvedValueOnce({ data: { user: null } });
     expect((await post({ sha256: SHA, ext: "fit" })).status).toBe(401);
-    getUser.mockResolvedValueOnce({ data: { user: { id: "u2", email: "x@example.com" } } });
-    expect((await post({ sha256: SHA, ext: "fit" })).status).toBe(403);
     expect(createSignedUploadUrl).not.toHaveBeenCalled();
+  });
+  it("returns 429 with Retry-After when the user is over the rate limit", async () => {
+    rateLimit.mockResolvedValueOnce({ ok: false, retryAfter: 60 });
+    const res = await post({ sha256: SHA, ext: "fit" });
+    expect(res.status).toBe(429);
+    expect(rateLimit).toHaveBeenCalledWith("import", "user-1");
+    expect(res.headers.get("Retry-After")).toBe("60");
   });
 
   it("signs a path inside the user's own folder in the private bucket", async () => {

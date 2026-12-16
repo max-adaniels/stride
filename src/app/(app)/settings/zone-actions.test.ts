@@ -4,6 +4,8 @@ import { argsOf, called, makeFakeDb, type FakeResult } from "@/lib/body/fake-db"
 
 const getUser = vi.fn();
 let fake = makeFakeDb();
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({ auth: { getUser }, from: fake.from }),
 }));
@@ -132,5 +134,20 @@ describe("deleteZone", () => {
   it("requires a signed-in user", async () => {
     getUser.mockResolvedValue({ data: { user: null } });
     expect(await deleteZone(ZONE_ID)).toEqual({ error: "Not signed in" });
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("addZone refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await addZone(IDLE, form())).toEqual({ status: "error", formError: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
+  });
+  it("deleteZone refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await deleteZone(ZONE_ID)).toEqual({ error: TOO });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
   });
 });

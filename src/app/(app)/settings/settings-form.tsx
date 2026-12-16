@@ -219,7 +219,7 @@ export function SettingsForm({
         )}
         {state.status === "error" && !state.fieldErrors && (
           <p role="alert" className="mb-2 text-sm text-problem md:mb-0">
-            Could not save. Try again.
+            {state.formError ?? "Could not save. Try again."}
           </p>
         )}
         <Button type="submit" className="w-full md:w-auto" disabled={pending}>

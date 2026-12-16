@@ -11,6 +11,8 @@ const db = vi.hoisted(() => ({
   touched: 0,
 }));
 
+const limitAction = vi.hoisted(() => vi.fn(async (): Promise<string | null> => null));
+vi.mock("@/lib/rate-limit-action", () => ({ limitAction }));
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: async () => ({
     auth: { getUser: async () => ({ data: { user: db.user } }) },
@@ -35,16 +37,16 @@ const redirect = vi.hoisted(() =>
 vi.mock("next/navigation", () => ({ redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 const analysis = vi.hoisted(() => ({
-  ownerId: "u1" as string | null,
-  ownerThrows: false,
+  userId: "u1" as string | null,
+  userThrows: false,
   adminThrows: false,
   analyseAndSave: vi.fn(),
   admin: { tag: "admin" },
 }));
-vi.mock("@/lib/auth/require-owner", () => ({
-  getOwnerUserId: async () => {
-    if (analysis.ownerThrows) throw new Error("network");
-    return analysis.ownerId;
+vi.mock("@/lib/auth/require-user", () => ({
+  getUserId: async () => {
+    if (analysis.userThrows) throw new Error("network");
+    return analysis.userId;
   },
 }));
 vi.mock("@/lib/supabase/admin", () => ({
@@ -77,8 +79,8 @@ beforeEach(() => {
   db.updateResult = { data: [{ id: ID }], error: null };
   db.updates = [];
   db.touched = 0;
-  analysis.ownerId = "u1";
-  analysis.ownerThrows = false;
+  analysis.userId = "u1";
+  analysis.userThrows = false;
   analysis.adminThrows = false;
   analysis.analyseAndSave.mockReset().mockResolvedValue({ ok: true, verdict: "solid" });
   redirect.mockClear();
@@ -119,7 +121,7 @@ describe("saveActivityEdit", () => {
     ]);
   });
 
-  it("re-analyses the run for the owner before redirecting", async () => {
+  it("re-analyses the run for the signed-in user before redirecting", async () => {
     analysis.analyseAndSave.mockImplementation(async () => {
       expect(redirect).not.toHaveBeenCalled();
       return { ok: true, verdict: "solid" };
@@ -138,8 +140,8 @@ describe("saveActivityEdit", () => {
     await expect(saveActivityEdit(ID, idle, form())).rejects.toThrow(`REDIRECT:/activities/${ID}`);
   });
 
-  it("still redirects when the owner lookup rejects", async () => {
-    analysis.ownerThrows = true;
+  it("still redirects when the user lookup rejects", async () => {
+    analysis.userThrows = true;
     await expect(saveActivityEdit(ID, idle, form())).rejects.toThrow(`REDIRECT:/activities/${ID}`);
   });
 
@@ -149,8 +151,8 @@ describe("saveActivityEdit", () => {
     expect(analysis.analyseAndSave).not.toHaveBeenCalled();
   });
 
-  it("skips the analysis for a signed-in user who is not the owner", async () => {
-    analysis.ownerId = null;
+  it("skips the analysis when the user lookup finds nobody", async () => {
+    analysis.userId = null;
     await expect(saveActivityEdit(ID, idle, form())).rejects.toThrow("REDIRECT");
     expect(analysis.analyseAndSave).not.toHaveBeenCalled();
   });
@@ -172,5 +174,18 @@ describe("saveActivityEdit", () => {
     const r = await saveActivityEdit(ID, idle, form({ name: "Keep me" }));
     expect(r.formError).toBeTruthy();
     expect(r.values?.name).toBe("Keep me");
+  });
+});
+
+const TOO = "Too many attempts. Try again in a few minutes.";
+
+describe("rate limit", () => {
+  it("saveActivityEdit refuses a user over the write limit before writing anything", async () => {
+    limitAction.mockResolvedValueOnce(TOO);
+    expect(await saveActivityEdit(ID, idle, form())).toMatchObject({
+      status: "error",
+      formError: TOO,
+    });
+    expect(limitAction).toHaveBeenCalledWith("write", "u1");
   });
 });

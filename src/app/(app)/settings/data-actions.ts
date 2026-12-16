@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { DELETE_TABLES } from "@/lib/data/delete-tables";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { limitAction } from "@/lib/rate-limit-action";
 
 const FAILED = "Could not delete everything. Try again.";
 const PAGE = 100;
@@ -20,10 +21,17 @@ export async function deleteEverything(confirm: string): Promise<{ error: string
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Not signed in" };
   const userId = auth.user.id;
+  const limited = await limitAction("write", userId);
+  if (limited) return { error: limited };
   const admin = createSupabaseAdminClient();
 
   for (const table of DELETE_TABLES) {
     const { error } = await admin.from(table).delete().eq("user_id", userId);
+    if (error) return { error: FAILED };
+  }
+  // Start again with an empty profile: the account stays, and the app expects its row.
+  {
+    const { error } = await admin.from("profiles").insert({ user_id: userId });
     if (error) return { error: FAILED };
   }
 

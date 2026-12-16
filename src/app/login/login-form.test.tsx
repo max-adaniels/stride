@@ -2,64 +2,90 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const sendSignInLink = vi.fn();
-vi.mock("./actions", () => ({ sendSignInLink: (...args: unknown[]) => sendSignInLink(...args) }));
+const signIn = vi.fn();
+const resendConfirmation = vi.fn();
+vi.mock("./actions", () => ({
+  signIn: (...a: unknown[]) => signIn(...a),
+  resendConfirmation: (...a: unknown[]) => resendConfirmation(...a),
+}));
 
 import { LoginForm } from "./login-form";
 
-beforeEach(() => sendSignInLink.mockReset());
+beforeEach(() => {
+  signIn.mockReset();
+  resendConfirmation.mockReset();
+});
 
-const submit = async (email: string) => {
-  await userEvent.type(screen.getByLabelText("Email"), email);
-  await userEvent.click(screen.getByRole("button", { name: /send sign-in link/i }));
+const submit = async () => {
+  await userEvent.type(screen.getByLabelText("Email"), "a@example.com");
+  await userEvent.type(screen.getByLabelText("Password"), "pw123456");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
 };
 
 describe("LoginForm", () => {
-  it("starts empty with a send button", () => {
+  it("starts with email, password, a sign-in button and links to register and reset", () => {
     render(<LoginForm />);
-    expect(screen.getByLabelText("Email")).toHaveValue("");
-    expect(screen.getByRole("button", { name: "Send sign-in link" })).toBeEnabled();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("autocomplete", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "current-password");
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute(
+      "href",
+      "/forgot-password",
+    );
+    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("disables the button while sending", async () => {
+  it("disables the button while signing in", async () => {
     let finish!: (s: { status: "error" }) => void;
-    sendSignInLink.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    signIn.mockReturnValue(new Promise((resolve) => (finish = resolve)));
     render(<LoginForm />);
-    await submit("owner@example.com");
-    await waitFor(() => expect(screen.getByRole("button", { name: /sending/i })).toBeDisabled());
-    // Settle the action so a pending transition does not leak into later tests.
+    await submit();
+    await waitFor(() => expect(screen.getByRole("button", { name: /signing in/i })).toBeDisabled());
     await act(async () => finish({ status: "error" }));
   });
 
-  it("shows Check your email, then returns to the form on 'Use a different email'", async () => {
-    sendSignInLink.mockResolvedValue({ status: "sent", email: "owner@example.com" });
+  it("shows the action's message", async () => {
+    signIn.mockResolvedValue({ status: "error", message: "Email or password is wrong." });
     render(<LoginForm />);
-    await submit("owner@example.com");
-    expect(await screen.findByText("Check your email")).toBeInTheDocument();
-    expect(screen.getByText(/owner@example\.com/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Use a different email" }));
-    expect(screen.getByLabelText("Email")).toHaveValue("");
-    expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+    await submit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Email or password is wrong.");
   });
 
-  it("shows the neutral error when sending fails", async () => {
-    sendSignInLink.mockResolvedValue({ status: "error" });
+  it("keeps the typed email after a failed sign-in", async () => {
+    signIn.mockResolvedValue({
+      status: "error",
+      message: "Email or password is wrong.",
+      email: "a@example.com",
+    });
     render(<LoginForm />);
-    await submit("someone@else.com");
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "We could not send a link to that address",
+    await submit();
+    await screen.findByRole("alert");
+    expect(screen.getByLabelText("Email")).toHaveValue("a@example.com");
+  });
+
+  it("explains an expired link", () => {
+    render(<LoginForm error="expired" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "That link has expired or was already used.",
     );
   });
 
-  it("explains an expired link and offers to resend", () => {
-    render(<LoginForm error="expired" />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/expired or was already used/i);
-    expect(screen.getByRole("button", { name: "Send sign-in link" })).toBeEnabled();
-  });
-
-  it("shows the neutral error after a non-owner was signed out", () => {
-    render(<LoginForm error="not-allowed" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("We could not send a link to that address");
+  it("offers to resend the confirmation for an unconfirmed account", async () => {
+    signIn.mockResolvedValue({ status: "unconfirmed", email: "a@example.com" });
+    resendConfirmation.mockResolvedValue({ status: "sent" });
+    render(<LoginForm />);
+    await submit();
+    expect(
+      await screen.findByText("Confirm your email first. Check your inbox for the link."),
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Resend confirmation email" }));
+    expect(await screen.findByText("Sent. Check your email.")).toBeInTheDocument();
+    const sent = resendConfirmation.mock.calls[0][1] as FormData;
+    expect(sent.get("email")).toBe("a@example.com");
   });
 });

@@ -1,5 +1,5 @@
 import { z } from "@/lib/zod";
-import { requireOwner } from "@/lib/auth/require-owner";
+import { requireUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const bodySchema = z.object({
@@ -9,13 +9,13 @@ const bodySchema = z.object({
 
 /** A signed upload URL for the original file, inside the signed-in user's own folder of the private bucket. */
 export async function POST(req: Request) {
-  const owner = await requireOwner();
-  if (!owner.ok) return owner.response;
+  const user = await requireUser("import");
+  if (!user.ok) return user.response;
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
 
-  const path = `${owner.userId}/${parsed.data.sha256}.${parsed.data.ext}`;
+  const path = `${user.userId}/${parsed.data.sha256}.${parsed.data.ext}`;
   const { data, error } = await createSupabaseAdminClient()
     .storage.from("fit-originals")
     .createSignedUploadUrl(path, { upsert: true });

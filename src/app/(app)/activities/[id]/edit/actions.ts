@@ -7,6 +7,7 @@ import { editSchema } from "@/lib/activities/edit";
 import { analyseAfterSave } from "@/lib/analysis/after-save";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { FormState } from "../../new/actions";
+import { limitAction } from "@/lib/rate-limit-action";
 
 /** Saves name, run type, effort and notes with the signed-in user's own session (row-level security applies). */
 export async function saveActivityEdit(
@@ -22,6 +23,8 @@ export async function saveActivityEdit(
   const supabase = await createSupabaseServerClient();
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { status: "error", formError: "Not signed in", values };
+  const limited = await limitAction("write", auth.user.id);
+  if (limited) return { status: "error", formError: limited, values };
 
   const parsed = editSchema.safeParse(values);
   if (!parsed.success) {

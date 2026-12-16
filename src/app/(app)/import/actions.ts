@@ -5,6 +5,7 @@ import { z } from "@/lib/zod";
 import { getProfileTimezone } from "@/lib/activities/list";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { localDate } from "@/lib/trends/weeks";
+import { limitAction } from "@/lib/rate-limit-action";
 
 const hintsSchema = z
   .object({
@@ -33,6 +34,8 @@ export async function applyWatchProfile(input: unknown): Promise<ApplyResult> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return { ok: false, error: "Not signed in" };
+  const limited = await limitAction("import", data.user.id);
+  if (limited) return { ok: false, error: limited };
 
   const parsed = hintsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Those watch values are not valid" };

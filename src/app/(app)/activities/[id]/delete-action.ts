@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { isUuid } from "@/lib/activities/detail";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { limitAction } from "@/lib/rate-limit-action";
 
 const NOT_FOUND = "Could not find that run";
 
@@ -20,6 +21,8 @@ export async function deleteActivity(id: string): Promise<{ error: string }> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { error: "Not signed in" };
   const userId = auth.user.id;
+  const limited = await limitAction("write", userId);
+  if (limited) return { error: limited };
 
   const { data: run } = await supabase
     .from("activities")

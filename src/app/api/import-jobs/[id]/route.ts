@@ -1,5 +1,5 @@
 import { z } from "@/lib/zod";
-import { requireOwner } from "@/lib/auth/require-owner";
+import { requireUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const count = z.number().int().min(0).max(1_000_000);
@@ -22,10 +22,10 @@ const bodySchema = z.object({
     .max(5000),
 });
 
-/** Finish an import job: store counts and per-file results. Only the owner's own job can be changed. */
+/** Finish an import job: store counts and per-file results. Only the user's own job can be changed. */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const owner = await requireOwner();
-  if (!owner.ok) return owner.response;
+  const user = await requireUser("import");
+  if (!user.ok) return user.response;
 
   const { id } = await ctx.params;
   const idCheck = z.uuid().safeParse(id);
@@ -47,7 +47,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
       finished_at: new Date().toISOString(),
     })
     .eq("id", id)
-    .eq("user_id", owner.userId)
+    .eq("user_id", user.userId)
     .select("id");
   if (error) return Response.json({ error: "Could not update the import" }, { status: 500 });
   if (!data || data.length === 0) return Response.json({ error: "Not found" }, { status: 404 });

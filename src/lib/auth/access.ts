@@ -1,27 +1,25 @@
-import { isOwnerEmail } from "./owner";
-
-export type AccessDecision = "allow" | "to-login" | "deny";
+export type AccessDecision = "allow" | "to-login" | "to-home";
 
 // The install files (manifest, service worker, icons) hold nothing personal; the phone fetches
 // the manifest without cookies, so they must work signed out. Icons under /icons/*.png never
-// reach this check (the middleware skips .png).
+// reach this check (the middleware skips .png). /auth/confirm is where email links land, and
+// /forgot-password stays open to signed-in users (an expired reset link sends them there).
 const PUBLIC_PATHS = new Set([
-  "/login",
-  "/auth/callback",
+  "/auth/confirm",
+  "/forgot-password",
   "/manifest.webmanifest",
   "/sw.js",
   "/icon",
   "/apple-icon",
 ]);
 
-/** One decision per request: public path, signed-out, signed-in non-owner, or owner. */
-export function decideAccess(input: {
-  pathname: string;
-  email: string | null;
-  ownerEmail: string | undefined;
-}): AccessDecision {
-  const { pathname, email, ownerEmail } = input;
+// Pages for signed-out visitors only: a signed-in user is sent to the dashboard.
+const AUTH_PAGES = new Set(["/login", "/register"]);
+
+/** One decision per request: public path, sign-in pages, or the app (signed in only). */
+export function decideAccess(input: { pathname: string; signedIn: boolean }): AccessDecision {
+  const { pathname, signedIn } = input;
   if (PUBLIC_PATHS.has(pathname)) return "allow";
-  if (!email) return "to-login";
-  return isOwnerEmail(email, ownerEmail) ? "allow" : "deny";
+  if (AUTH_PAGES.has(pathname)) return signedIn ? "to-home" : "allow";
+  return signedIn ? "allow" : "to-login";
 }
